@@ -228,12 +228,29 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (sub.equals("stats")) {
-            if (!(sender instanceof Player player)) {
-                sender.sendMessage(messages.message("only-players"));
-                return true;
-            }
             if (!sender.hasPermission("ezboost.stats")) {
                 sender.sendMessage(messages.message("no-permission"));
+                return true;
+            }
+            if (args.length > 2) {
+                sender.sendMessage("Usage: /ezboost stats [player]");
+                return true;
+            }
+            Player player;
+            if (args.length == 2) {
+                if (!sender.hasPermission("ezboost.stats.others")) {
+                    sender.sendMessage(messages.message("no-permission"));
+                    return true;
+                }
+                player = Bukkit.getPlayerExact(args[1]);
+                if (player == null) {
+                    sender.sendMessage(messages.message("invalid-target"));
+                    return true;
+                }
+            } else if (sender instanceof Player self) {
+                player = self;
+            } else {
+                sender.sendMessage(messages.message("only-players"));
                 return true;
             }
             int purchases = 0;
@@ -241,8 +258,10 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
             if (lb != null) {
                 purchases = lb.getPurchases(player.getUniqueId());
             }
-            player.sendMessage(messages.message("stats-header"));
-            player.sendMessage(messages.message("stats-purchases",
+            sender.sendMessage(args.length == 2
+                    ? messages.message("stats-other-header", Placeholder.unparsed("player", player.getName()))
+                    : messages.message("stats-header"));
+            sender.sendMessage(messages.message("stats-purchases",
                     Placeholder.parsed("amount", String.valueOf(purchases))));
             String activeKey = boostManager.getActiveBoostKey(player);
             if (activeKey != null) {
@@ -250,11 +269,11 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
                 String displayName = boostManager.getBoost(activeKey, player)
                         .map(BoostDefinition::displayName)
                         .orElse(activeKey);
-                player.sendMessage(messages.message("stats-active-boost",
+                sender.sendMessage(messages.message("stats-active-boost",
                         Placeholder.parsed("boost", displayName),
                         Placeholder.parsed("time", String.valueOf(remaining))));
             } else {
-                player.sendMessage(messages.message("stats-no-active-boost"));
+                sender.sendMessage(messages.message("stats-no-active-boost"));
             }
             return true;
         }
@@ -286,10 +305,20 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
                 completions.add("doctor");
                 completions.add("event");
             }
-            if (sender instanceof Player && sender.hasPermission("ezboost.stats")) {
+            if (sender.hasPermission("ezboost.stats")) {
                 completions.add("stats");
             }
             return completions;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("stats")
+                && sender.hasPermission("ezboost.stats") && sender.hasPermission("ezboost.stats.others")) {
+            List<String> names = new ArrayList<>();
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (player.getName().toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT))) {
+                    names.add(player.getName());
+                }
+            }
+            return names;
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("create") && sender.hasPermission("ezboost.admin")) {
             return List.of("continue");

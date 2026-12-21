@@ -401,6 +401,46 @@ public class EzBoostCommandTest {
     // ── /ezboost stats ───────────────────────────────────────────────────────────
 
     @Test
+    void statsForAnotherPlayerRequiresPermission() {
+        PlayerMock sender = server.addPlayer();
+        PlayerMock target = server.addPlayer();
+        sender.addAttachment(mockPlugin, "ezboost.stats", true);
+        sender.addAttachment(mockPlugin, "ezboost.stats.others", false);
+        ezBoostCommand.onCommand(sender, command, "ezboost", new String[]{"stats", target.getName()});
+        verify(messages).message("no-permission");
+        verifyNoInteractions(boostManager);
+        assertTrue(ezBoostCommand.onTabComplete(sender, command, "ezboost",
+                new String[]{"stats", ""}).isEmpty());
+    }
+
+    @Test
+    void statsForOnlinePlayerUsesTargetAndSupportsConsole() {
+        PlayerMock target = server.addPlayer();
+        BoostLeaderboard leaderboard = mock(BoostLeaderboard.class);
+        when(boostManager.getLeaderboard()).thenReturn(leaderboard);
+        when(leaderboard.getPurchases(target.getUniqueId())).thenReturn(7);
+        when(boostManager.getActiveBoostKey(target)).thenReturn("speed");
+        when(boostManager.getActiveBoostTimeRemaining(target)).thenReturn(42L);
+        when(boostManager.getBoost("speed", target)).thenReturn(Optional.empty());
+        ezBoostCommand.onCommand(server.getConsoleSender(), command, "ezboost",
+                new String[]{"stats", target.getName()});
+        verify(leaderboard).getPurchases(target.getUniqueId());
+        verify(boostManager).getActiveBoostKey(target);
+        verify(messages).message(eq("stats-other-header"), any(TagResolver[].class));
+        verify(messages).message(eq("stats-active-boost"), any(TagResolver[].class));
+        assertTrue(ezBoostCommand.onTabComplete(server.getConsoleSender(), command, "ezboost",
+                new String[]{"stats", target.getName()}).contains(target.getName()));
+    }
+
+    @Test
+    void statsForOfflinePlayerIsRejected() {
+        ezBoostCommand.onCommand(server.getConsoleSender(), command, "ezboost",
+                new String[]{"stats", "missing-player"});
+        verify(messages).message("invalid-target");
+        verifyNoInteractions(boostManager);
+    }
+
+    @Test
     void onCommand_stats_consoleSender_sendsOnlyPlayersMessage() {
         CommandSender console = server.getConsoleSender();
         boolean result = ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"stats"});

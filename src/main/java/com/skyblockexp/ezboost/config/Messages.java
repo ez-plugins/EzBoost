@@ -31,6 +31,8 @@ public final class Messages {
     public void reload() {
         File file = new File(plugin.getDataFolder(), "messages.yml");
         configuration = YamlConfiguration.loadConfiguration(file);
+        configuration.addDefault("stats-other-header",
+                "<gray>--- <aqua><player>'s Boost Stats</aqua> ---</gray>");
         prefix = configuration.getString("prefix", "");
         actionbarEnabled = configuration.getBoolean("actionbar.enabled", false);
         actionbarFormat = configuration.getString("actionbar.format", "<boost> <time>");
