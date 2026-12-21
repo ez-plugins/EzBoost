@@ -11,7 +11,6 @@ import java.math.BigInteger;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -68,14 +67,13 @@ public final class SpigotUpdateChecker {
     public void onJoin(Player player) {
         if (enabled && join && latest != null && player.hasPermission("ezboost.notify.update")) {
             String text = LegacyComponentSerializer.legacySection().serialize(notification());
-            TextComponent message = new TextComponent(TextComponent.fromLegacyText(text));
-            message.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(
-                    net.md_5.bungee.api.chat.ClickEvent.Action.OPEN_URL, resourceUrl()));
-            message.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(
-                    net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
-                    TextComponent.fromLegacyText(LegacyComponentSerializer.legacySection()
-                            .serialize(messages.component("update-link-hover")))));
-            player.spigot().sendMessage(message);
+            String hover = LegacyComponentSerializer.legacySection()
+                    .serialize(messages.component("update-link-hover"));
+            try {
+                SpigotNotificationSender.send(player, text, resourceUrl(), hover);
+            } catch (LinkageError unavailable) {
+                player.sendMessage(text + " " + resourceUrl());
+            }
         }
     }
 
