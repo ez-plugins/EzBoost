@@ -16,7 +16,7 @@ commands:
     permission: ezboost.top
   ezboost:
     description: EzBoost administration commands.
-    usage: /ezboost <about|reload|give|create|stats> [args]
+    usage: /ezboost <about|reload|give|create|stats|doctor> [args]
     permission: ezboost.admin
 permissions:
   ezboost.use:
@@ -39,4 +39,13 @@ permissions:
     default: true
   ezboost.stats:
     description: View your own boost stats.
+    default: true
+  ezboost.daily:
+    description: Claim a daily boost token.
+    default: true
+  ezboost.event.receive:
+    description: Receive server-wide event bonuses.
+    default: true
+  ezboost.upgrade:
+    description: Exchange boost tokens using configured recipes.
     default: true

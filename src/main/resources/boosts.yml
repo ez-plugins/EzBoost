@@ -330,6 +330,8 @@ boosts:
         amplifier: 2
       - type: NIGHT_VISION
         amplifier: 0
+      - type: mining_fortune
+        amplifier: 0
     commands:
       enable: []
       disable: []
@@ -363,6 +365,8 @@ boosts:
       - type: SATURATION
         amplifier: 0
       - type: LUCK
+        amplifier: 0
+      - type: farming
         amplifier: 0
     commands:
       enable: []
@@ -443,3 +447,182 @@ boosts:
     enabled: true
     revive-enabled: true
     revive-hearts: 4.0
+
+  fishing:
+    display-name: "<gold>Fishing Boost</gold>"
+    icon: FISHING_ROD
+    effects:
+      - type: fishing
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.fishing"
+    enabled: true
+  loot:
+    display-name: "<gold>Loot Boost</gold>"
+    icon: CHEST
+    effects:
+      - type: loot
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.loot"
+    enabled: true
+  farming:
+    display-name: "<gold>Farming Boost</gold>"
+    icon: WHEAT
+    effects:
+      - type: farming
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.farming"
+    enabled: true
+  mining_fortune:
+    display-name: "<gold>Mining Fortune</gold>"
+    icon: DIAMOND_PICKAXE
+    effects:
+      - type: mining_fortune
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.mining_fortune"
+    enabled: true
+  magnet:
+    display-name: "<gold>Magnet Boost</gold>"
+    icon: HOPPER
+    effects:
+      - type: magnet
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.magnet"
+    enabled: true
+  repair:
+    display-name: "<gold>Repair Boost</gold>"
+    icon: ANVIL
+    effects:
+      - type: repair
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.repair"
+    enabled: true
+  phoenix:
+    display-name: "<gold>Phoenix Boost</gold>"
+    icon: BLAZE_POWDER
+    effects:
+      - type: phoenix
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.phoenix"
+    enabled: true
+    revive-enabled: true
+    revive-hearts: 4.0
+  hunting:
+    display-name: "<gold>Hunting Boost</gold>"
+    icon: BOW
+    effects:
+      - type: hunting
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.hunting"
+    enabled: true
+  night_hunter:
+    display-name: "<gold>Night Hunter</gold>"
+    icon: IRON_SWORD
+    effects:
+      - type: night_hunter
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.night_hunter"
+    enabled: true
+  flight:
+    display-name: "<gold>Flight Boost</gold>"
+    icon: FEATHER
+    effects:
+      - type: flight
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.flight"
+    enabled: true
+  treasure:
+    display-name: "<gold>Treasure Boost</gold>"
+    icon: GOLD_INGOT
+    effects:
+      - type: treasure
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.treasure"
+    enabled: true
+  lucky_streak:
+    display-name: "<gold>Lucky Streak</gold>"
+    icon: GOLDEN_APPLE
+    effects:
+      - type: lucky_streak
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.lucky_streak"
+    enabled: true
+  mining_silver:
+    display-name: "<gold>Silver Mining Fortune</gold>"
+    icon: IRON_INGOT
+    effects:
+      - type: mining_fortune
+        amplifier: 1
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.mining_silver"
+    enabled: true
+  mining_gold:
+    display-name: "<gold>Gold Mining Fortune</gold>"
+    icon: GOLD_INGOT
+    effects:
+      - type: mining_fortune
+        amplifier: 2
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    permission: "ezboost.boost.mining_gold"
+    enabled: true
+  vote_reward:
+    display-name: "<gold>Vote Reward</gold>"
+    icon: SUNFLOWER
+    effects:
+      - type: xpboost
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    enabled: true
+  event_reward:
+    display-name: "<gold>Event Reward</gold>"
+    icon: NETHER_STAR
+    effects:
+      - type: loot
+        amplifier: 0
+      - type: xpboost
+        amplifier: 0
+    duration: 300
+    cooldown: 600
+    cost: 0.0
+    enabled: true

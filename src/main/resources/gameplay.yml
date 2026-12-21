@@ -1,0 +1,45 @@
+gameplay:
+  # Resource multipliers use amplifier 0 = 2x, 1 = 3x.
+  max-multiplier: 5
+  # MAX or ADD (adds bonus multipliers, e.g. 2x + 2x = 3x).
+  event-stacking: MAX
+  extend-tokens: true
+  max-remaining-seconds: 3600
+  # Set to 0 to disable the expiration warning.
+  expiry-warning-seconds: 15
+  # Exchange count source tokens for one target token with /boost upgrade <source>.
+  token-upgrades:
+    mining_fortune: {target: mining_silver, count: 3}
+    mining_silver: {target: mining_gold, count: 3}
+  magnet-radius: 5.0
+  pulse-ticks: 40
+  repair-per-pulse: 1
+  treasure-chance: 0.05
+  treasure-material: DIAMOND
+  # Every N consecutive mob kills within the timeout awards bonus XP.
+  streak-kills: 5
+  streak-timeout-seconds: 30
+  loot-materials: [ROTTEN_FLESH, BONE, STRING, GUNPOWDER, SPIDER_EYE, ENDER_PEARL, BLAZE_ROD, ARROW, LEATHER, BEEF, PORKCHOP, CHICKEN, FEATHER, INK_SAC, COD, SALMON]
+  phoenix-regeneration-seconds: 5
+  night-start: 13000
+  night-end: 23000
+  # Only listed blocks receive extra drops. Silk Touch and player-placed blocks are excluded.
+  ores: [COAL_ORE, DEEPSLATE_COAL_ORE, IRON_ORE, DEEPSLATE_IRON_ORE, GOLD_ORE, DEEPSLATE_GOLD_ORE, DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE, EMERALD_ORE, DEEPSLATE_EMERALD_ORE, LAPIS_ORE, DEEPSLATE_LAPIS_ORE, REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE, NETHER_QUARTZ_ORE, NETHER_GOLD_ORE]
+  crops: [WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART, COCOA]
+  # First eligible boost is activated on join or world change. Empty disables automation.
+  auto-activate: []
+  daily:
+    enabled: true
+    boost: vote_reward
+    interval-seconds: 86400
+  events:
+    enabled: true
+    max-duration-seconds: 86400
+    # Empty allows all worlds subject to worlds.yml.
+    worlds: []
+  # Boost keys may appear in one category. Unlisted keys appear in Other.
+  categories:
+    Movement: [speed, jump, nightvision, explorer, flight, magnet]
+    Gathering: [miner, haste, farming, mining_fortune, mining_silver, mining_gold, fishing, treasure]
+    Combat: [warrior, strength, regen, guardian, phoenix, night_hunter, hunting, loot]
+    Rewards: [xpboost, lucky_streak, repair, vote_reward, event_reward]

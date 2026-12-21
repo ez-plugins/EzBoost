@@ -1,5 +1,7 @@
 package com.skyblockexp.ezboost.boost;
 
+import java.util.ArrayList;
+
 import com.skyblockexp.ezboost.config.EzBoostConfig;
 import com.skyblockexp.ezboost.config.Messages;
 import com.skyblockexp.ezboost.economy.EconomyService;
@@ -32,6 +34,22 @@ import com.skyblockexp.ezboost.boost.CustomBoostEffect;
 import com.skyblockexp.ezboost.economy.CurrencyFormatter;
 
 public final class BoostManager {
+    private com.skyblockexp.ezboost.gameplay.GameplayBoosts gameplay;
+
+    public void setGameplay(com.skyblockexp.ezboost.gameplay.GameplayBoosts gameplay) {
+        this.gameplay = gameplay;
+    }
+
+    public com.skyblockexp.ezboost.gameplay.GameplayBoosts gameplay() {
+        return gameplay;
+    }
+
+    public void autoActivate(Player player) {
+        if (gameplay == null || getActiveBoostKey(player) != null) return;
+        for (String key : gameplay.settings().autoActivate()) {
+            if (activate(player, key, ActivationSource.AUTO)) return;
+        }
+    }
     private static final String GLOBAL_COOLDOWN_KEY = "global";
     private final JavaPlugin plugin;
     private EzBoostConfig config;
@@ -41,8 +59,8 @@ public final class BoostManager {
     private BoostLeaderboard leaderboard;
     private final Logger logger;
     private final Map<UUID, BoostState> states = new ConcurrentHashMap<>();
-    private final Map<UUID, FoliaScheduler.TaskHandle> expiryTasks = new HashMap<>();
-    private final Map<UUID, FoliaScheduler.TaskHandle> actionbarTasks = new HashMap<>();
+    private final Map<UUID, FoliaScheduler.TaskHandle> expiryTasks = new ConcurrentHashMap<>();
+    private final Map<UUID, FoliaScheduler.TaskHandle> actionbarTasks = new ConcurrentHashMap<>();
     private CurrencyFormatter currencyFormatter;
 
     // Custom effect registry
@@ -101,6 +119,32 @@ public final class BoostManager {
     }
 
     // Info accessors used by admin commands
+    public List<String> diagnostics(Player player) {
+        if (config == null) return List.of("Configuration is not loaded. Check the server log.");
+        List<String> issues = new ArrayList<>(config.inspectBoosts(this));
+        if (player != null && !player.hasPermission("ezboost.use")) {
+            issues.add(player.getName() + ": grant ezboost.use to allow boost access.");
+        }
+        for (BoostDefinition boost : config.boosts().values()) {
+            if (!boost.enabled()) continue;
+            if (boost.cost() > 0) {
+                if (!config.economySettings().enabled()) {
+                    issues.add(boost.key() + ": cost is set but economy is disabled. Enable economy in economy.yml or set cost to 0.");
+                } else if (!config.economySettings().vaultEnabled()) {
+                    issues.add(boost.key() + ": Vault integration is disabled. Enable economy.vault or set cost to 0.");
+                } else if (!economyService.isAvailable()) {
+                    issues.add(boost.key() + ": Vault economy unavailable. Install Vault and an economy provider, then reload.");
+                }
+            }
+            if (player != null && boost.permission() != null && !boost.permission().isBlank()
+                    && !player.hasPermission(boost.permission())) {
+                issues.add(player.getName() + ": lacks " + boost.permission() + " for " + boost.key()
+                        + ". Grant the permission if access is intended.");
+            }
+        }
+        return issues;
+    }
+
     public int totalBoostCount() {
         return config == null ? 0 : config.boosts().size();
     }
@@ -298,9 +342,13 @@ public final class BoostManager {
         }
         BoostState state = states.computeIfAbsent(player.getUniqueId(), id -> new BoostState());
         long now = System.currentTimeMillis();
+        boolean replaceActive = false;
         // Only block if the SAME boost type is active
         if (state.activeBoostKey() != null && state.endTimestamp() > now) {
             if (state.activeBoostKey().equalsIgnoreCase(effective.key())) {
+                if (source == ActivationSource.TOKEN && gameplay != null && gameplay.settings().extendTokens()) {
+                    return extendToken(player, effective, state, now);
+                }
                 player.sendMessage(messages.message("boost-active"));
                 return false;
             }
@@ -309,8 +357,7 @@ public final class BoostManager {
                 player.sendMessage(messages.message("boost-active"));
                 return false;
             }
-            clearActiveBoost(player, state, false);
-            player.sendMessage(messages.message("boost-replaced"));
+            replaceActive = true;
         }
         if (!player.hasPermission("ezboost.cooldown.bypass")) {
             if (config.settings().cooldownPerEffect()) {
@@ -322,7 +369,7 @@ public final class BoostManager {
                         // Determine a human-friendly effect name
                         String effectName;
                         if (effect.type() != null) {
-                            effectName = effect.type().key().value();
+                            effectName = effect.type().getKey().getKey();
                         } else {
                             CustomBoostEffect custom = customEffects.get(effect.customName().toLowerCase(Locale.ROOT));
                             effectName = custom != null ? custom.getName() : effect.customName();
@@ -361,6 +408,11 @@ public final class BoostManager {
                 }
             }
         }
+        BoostStartEvent startEvent = new BoostStartEvent(player, effective.key(), effective);
+        Bukkit.getPluginManager().callEvent(startEvent);
+        if (startEvent.isCancelled()) {
+            return false;
+        }
         double cost = effective.cost();
         EzBoostConfig.EconomySettings economySettings = config.economySettings();
         if (cost > 0.0 && economySettings != null && economySettings.enabled() && !economyService.isAvailable()) {
@@ -378,6 +430,10 @@ public final class BoostManager {
             }
             charged = true;
         }
+        if (replaceActive) {
+            clearActiveBoost(player, state, false);
+            player.sendMessage(messages.message("boost-replaced"));
+        }
         try {
             applyBoost(player, effective);
         } catch (Exception ex) {
@@ -385,12 +441,6 @@ public final class BoostManager {
             if (charged && config.settings().refundOnFail()) {
                 economyService.deposit(player, cost);
             }
-            return false;
-        }
-        // Fire BoostStartEvent with full context
-        BoostStartEvent startEvent = new BoostStartEvent(player, effective.key(), effective);
-        Bukkit.getPluginManager().callEvent(startEvent);
-        if (startEvent.isCancelled()) {
             return false;
         }
         long endTimestamp = now + (effective.durationSeconds() * 1000L);
@@ -439,6 +489,40 @@ public final class BoostManager {
         this.leaderboard = leaderboard;
     }
 
+    private boolean extendToken(Player player, BoostDefinition boost, BoostState state, long now) {
+        long remaining = Math.max(0, state.endTimestamp() - now);
+        long cap = gameplay.settings().maxRemaining() * 1000L;
+        if (remaining >= cap) {
+            player.sendMessage(messages.message("boost-active"));
+            return false;
+        }
+        BoostStartEvent event = new BoostStartEvent(player, boost.key(), boost);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return false;
+        boolean charged = false;
+        if (boost.cost() > 0 && config.economySettings().enabled()) {
+            if (!economyService.isAvailable() || !economyService.withdraw(player, boost.cost()).transactionSuccess()) {
+                player.sendMessage(messages.message("insufficient-funds", BoostTagResolvers.forBoost(boost, currencyFormatter)));
+                return false;
+            }
+            charged = true;
+        }
+        long duration = Math.min(cap, remaining + boost.durationSeconds() * 1000L);
+        try {
+            applyBoost(player, boost, (int) ((duration + 999) / 1000));
+        } catch (RuntimeException ex) {
+            if (charged && config.settings().refundOnFail()) economyService.deposit(player, boost.cost());
+            logger.warning("Failed to extend boost " + boost.key() + ": " + ex.getMessage());
+            return false;
+        }
+        state.setActiveBoost(boost.key(), now + duration);
+        scheduleExpiry(player, boost, now + duration);
+        scheduleActionbar(player, boost);
+        saveStates();
+        player.sendMessage("§aBoost extended.");
+        return true;
+    }
+
     /** Returns the leaderboard, or {@code null} if not yet initialised. */
     public BoostLeaderboard getLeaderboard() {
         return leaderboard;
@@ -472,6 +556,7 @@ public final class BoostManager {
     }
 
     public void handleQuit(Player player) {
+        if (gameplay != null) gameplay.suspend(player);
         cancelExpiryTask(player.getUniqueId());
         cancelActionbarTask(player.getUniqueId());
     }
@@ -520,6 +605,10 @@ public final class BoostManager {
         player.setFireTicks(0);
         player.setHealth(restoredHealth);
         player.setNoDamageTicks(Math.max(player.getNoDamageTicks(), 20));
+        if (gameplay != null && definition.effects().stream().anyMatch(e -> "phoenix".equalsIgnoreCase(e.customName()))) {
+            player.addPotionEffect(new PotionEffect(org.bukkit.potion.PotionEffectType.REGENERATION,
+                    gameplay.settings().phoenixSeconds() * 20, 1));
+        }
         saveStates();
         return true;
     }
@@ -611,6 +700,7 @@ public final class BoostManager {
             if (!boost.key().equalsIgnoreCase(state.activeBoostKey())) {
                 return;
             }
+            if (state.endTimestamp() != endTimestamp) return;
             clearActiveBoost(player, state, false);
             saveStates();
         }, delayTicks);
@@ -618,10 +708,12 @@ public final class BoostManager {
     }
 
     private void scheduleActionbar(Player player, BoostDefinition boost) {
-        if (!messages.actionbarEnabled()) {
+        int warning = gameplay == null ? 0 : gameplay.settings().expiryWarningSeconds();
+        if (!messages.actionbarEnabled() && warning == 0) {
             return;
         }
         cancelActionbarTask(player.getUniqueId());
+        boolean[] warned = {false};
         FoliaScheduler.TaskHandle task = FoliaScheduler.runEntityTaskTimer(plugin, player, () -> {
             BoostState state = states.get(player.getUniqueId());
             if (state == null || state.activeBoostKey() == null) {
@@ -633,7 +725,13 @@ public final class BoostManager {
                 cancelActionbarTask(player.getUniqueId());
                 return;
             }
-            sendActionBar(player, messages.actionbar(boost.key(), remaining));
+            if (warning > 0 && remaining <= warning && !warned[0]) {
+                warned[0] = true;
+                String message = messages.plain("boost-expiring", Placeholder.parsed("time", String.valueOf(remaining)));
+                player.sendMessage(message.isBlank() ? "§eYour boost expires in " + remaining + "s."
+                        : messages.message("boost-expiring", Placeholder.parsed("time", String.valueOf(remaining))));
+            }
+            if (messages.actionbarEnabled()) sendActionBar(player, messages.actionbar(boost.key(), remaining));
         }, 20L, 20L);
         actionbarTasks.put(player.getUniqueId(), task);
     }
@@ -689,7 +787,7 @@ public final class BoostManager {
     private String effectCooldownKey(BoostEffect effect) {
         if (effect == null) return GLOBAL_COOLDOWN_KEY;
         if (effect.type() != null) {
-            String name = effect.type().key().value();
+            String name = effect.type().getKey().getKey();
             return ("effect:potion:" + name).toLowerCase(Locale.ROOT);
         } else {
             String cname = effect.customName() != null ? effect.customName() : "";
@@ -738,6 +836,7 @@ public final class BoostManager {
     public enum ActivationSource {
         COMMAND,
         GUI,
-        TOKEN
+        TOKEN,
+        AUTO
     }
 }

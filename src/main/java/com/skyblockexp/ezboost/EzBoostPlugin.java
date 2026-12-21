@@ -11,6 +11,10 @@ import com.skyblockexp.ezboost.gui.AdminBoostCreationGui;
 import com.skyblockexp.ezboost.gui.BoostGui;
 import com.skyblockexp.ezboost.gui.BoostTokenFactory;
 import com.skyblockexp.ezboost.boost.XpBoostEffect;
+import com.skyblockexp.ezboost.gameplay.GameplayBoosts;
+import com.skyblockexp.ezboost.gameplay.GameplayListener;
+import com.skyblockexp.ezboost.gameplay.GameplaySettings;
+import com.skyblockexp.ezboost.gameplay.DailyClaims;
 import com.skyblockexp.ezboost.listener.AdminGuiChatListener;
 import com.skyblockexp.ezboost.listener.BoostGuiListener;
 import com.skyblockexp.ezboost.listener.BoostPlayerListener;
@@ -46,12 +50,15 @@ public final class EzBoostPlugin extends JavaPlugin {
     private AdminBoostCreationGui adminGui;
     private BoostTokenFactory tokenFactory;
     private XpBoostEffect xpBoostEffect;
+    private GameplayBoosts gameplay;
+    private DailyClaims dailyClaims;
     private BoostLeaderboard boostLeaderboard;
 
     @Override
     public void onEnable() {
         ensureResource("messages.yml");
         ensureResource("storage.yml");
+        ensureResource("gameplay.yml");
 
         // Initialize basic services first
         messages = new Messages(this);
@@ -72,9 +79,14 @@ public final class EzBoostPlugin extends JavaPlugin {
         // Register built-in custom effects before config loads so YAML can resolve them
         xpBoostEffect = new XpBoostEffect();
         EzBoostAPI.registerCustomBoostEffect(xpBoostEffect);
+        gameplay = new GameplayBoosts(this, loadGameplaySettings());
+        gameplay.registerWith(boostManager);
+        boostManager.setGameplay(gameplay);
 
         // Now load config after API is initialized
         config = new EzBoostConfig(this);
+        gameplay.reload(loadGameplaySettings(), world -> config.worldSettings().isAllowed(world));
+        dailyClaims = new DailyClaims(new File(getDataFolder(), "daily-claims.yml"), getLogger());
         // Update boost manager with config
         boostManager.reload(config, messages, economyService);
         economyService.setup(config.economySettings());
@@ -144,6 +156,7 @@ public final class EzBoostPlugin extends JavaPlugin {
 
     public void reloadPlugin() {
         config.reload();
+        gameplay.reload(loadGameplaySettings(), world -> config.worldSettings().isAllowed(world));
         messages.reload();
         economyService.setup(config.economySettings());
         boostManager.reload(config, messages, economyService);
@@ -151,7 +164,7 @@ public final class EzBoostPlugin extends JavaPlugin {
     }
 
     private void registerCommands() {
-        BoostCommand boostCommand = new BoostCommand(boostManager, boostGui, messages);
+        BoostCommand boostCommand = new BoostCommand(boostManager, boostGui, messages, dailyClaims, tokenFactory);
         PluginCommand boost = getCommand("boost");
         if (boost != null) {
             boost.setExecutor(boostCommand);
@@ -179,7 +192,14 @@ public final class EzBoostPlugin extends JavaPlugin {
         if (getServer().getPluginManager().getPlugin("Vault") != null) {
             getServer().getPluginManager().registerEvents(new EconomyServiceListener(config, economyService, getLogger()), this);
         }
-        getServer().getPluginManager().registerEvents(new XpBoostListener(xpBoostEffect), this);
+        getServer().getPluginManager().registerEvents(new XpBoostListener(xpBoostEffect, gameplay), this);
+        getServer().getPluginManager().registerEvents(new GameplayListener(this, gameplay), this);
+    }
+
+    private GameplaySettings loadGameplaySettings() {
+        var yaml = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "gameplay.yml"));
+        var section = yaml.getConfigurationSection("gameplay");
+        return GameplaySettings.read(section != null ? section : new YamlConfiguration());
     }
 
     private void ensureResource(String name) {

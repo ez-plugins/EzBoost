@@ -11,6 +11,7 @@ on:
 
 env:
   PAPER_261_VERSION: "26.1.2"  # New MC versioning scheme; uses fill.papermc.io API
+  PAPER_264_VERSION: "26.4.1"  # Paper currently provides alpha builds
   FOLIA_VERSION: "26.1.2"      # Folia tracks the same MC version as Paper
   PAPER_121_VERSION: "1.21.11" # Legacy MC versioning; uses api.papermc.io API
   SPIGOT_VERSION: "1.21.11"
@@ -53,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server: [paper, folia, paper-1.21, spigot, bukkit]
+        server: [paper, paper-26.4, folia, paper-1.21, spigot, bukkit]
 
     steps:
       - name: Set up Java 25
@@ -76,6 +77,14 @@ jobs:
           echo "Using JAR: $JAR"
 
       # ── Paper 26.1.2 (new MC versioning; uses fill.papermc.io) ────────────
+      - name: Download Paper ${{ env.PAPER_264_VERSION }}
+        if: matrix.server == 'paper-26.4'
+        run: |
+          URL=$(curl -fsSL \
+            "https://fill.papermc.io/v3/projects/paper/versions/${PAPER_264_VERSION}/builds" \
+            | jq -er 'first | .downloads["server:default"].url')
+          curl -fsSLo server.jar "$URL"
+
       - name: Download Paper ${{ env.PAPER_261_VERSION }}
         if: matrix.server == 'paper'
         run: |

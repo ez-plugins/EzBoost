@@ -58,10 +58,71 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("Usage: /ezboost reload|give <player> <boostKey> [amount]|create [continue]|stats");
+            sender.sendMessage("Usage: /ezboost reload|give <player> <boostKey> [amount]|create [continue]|stats|doctor [player]");
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("event")) {
+            if (!sender.hasPermission("ezboost.admin")) {
+                sender.sendMessage(messages.message("no-permission"));
+                return true;
+            }
+            var gameplay = boostManager.gameplay();
+            if (gameplay == null || !gameplay.settings().eventsEnabled()) {
+                sender.sendMessage("§cServer events are disabled.");
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("stop")) {
+                gameplay.stopEvent();
+                sender.sendMessage("§aServer event stopped.");
+                return true;
+            }
+            if (args.length == 2 && args[1].equalsIgnoreCase("status")) {
+                var event = gameplay.currentEvent(System.currentTimeMillis());
+                sender.sendMessage(event == null ? "§eNo active server event." :
+                        "§a" + event.effect() + " " + (event.amplifier() + 2) + "x, "
+                                + Math.max(0, (event.expiresAt() - System.currentTimeMillis()) / 1000) + "s remaining.");
+                return true;
+            }
+            if (args.length == 5 && args[1].equalsIgnoreCase("start")) {
+                try {
+                    int multiplier = Integer.parseInt(args[3]);
+                    int seconds = Integer.parseInt(args[4]);
+                    if (multiplier >= 2 && gameplay.startEvent(args[2], multiplier - 2, seconds, System.currentTimeMillis())) {
+                        sender.sendMessage("§aServer event started.");
+                    } else sender.sendMessage("§cInvalid event settings or another event is active.");
+                } catch (NumberFormatException ex) {
+                    sender.sendMessage("§cMultiplier and seconds must be whole numbers.");
+                }
+                return true;
+            }
+            sender.sendMessage("Usage: /ezboost event <start effect multiplier seconds|stop|status>");
+            return true;
+        }
+        if (sub.equals("doctor")) {
+            if (!sender.hasPermission("ezboost.admin")) {
+                sender.sendMessage(messages.message("no-permission"));
+                return true;
+            }
+            if (args.length > 2) {
+                sender.sendMessage("Usage: /ezboost doctor [online-player]");
+                return true;
+            }
+            Player target = args.length == 2 ? Bukkit.getPlayerExact(args[1]) : null;
+            if (args.length == 2 && target == null) {
+                sender.sendMessage(messages.message("invalid-target"));
+                return true;
+            }
+            List<String> issues = boostManager.diagnostics(target);
+            sender.sendMessage("§6EzBoost diagnostics");
+            if (issues.isEmpty()) {
+                sender.sendMessage("§aNo issues found in the loaded configuration"
+                        + (target == null ? ". Use /ezboost doctor <player> to check permissions." : " or player permissions."));
+            } else {
+                for (String issue : issues) sender.sendMessage("§e- " + issue);
+            }
+            return true;
+        }
         if (sub.equals("reload")) {
             if (!sender.hasPermission("ezboost.reload")) {
                 sender.sendMessage(messages.message("no-permission"));
@@ -197,7 +258,7 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
             }
             return true;
         }
-        sender.sendMessage("Usage: /ezboost reload|give <player> <boostKey> [amount]|create|stats");
+        sender.sendMessage("Usage: /ezboost reload|give <player> <boostKey> [amount]|create|stats|doctor [player]");
         return true;
     }
 
@@ -222,6 +283,8 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("ezboost.admin")) {
                 completions.add("create");
                 completions.add("about");
+                completions.add("doctor");
+                completions.add("event");
             }
             if (sender instanceof Player && sender.hasPermission("ezboost.stats")) {
                 completions.add("stats");
@@ -230,6 +293,17 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("create") && sender.hasPermission("ezboost.admin")) {
             return List.of("continue");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("doctor") && sender.hasPermission("ezboost.admin")) {
+            List<String> names = new ArrayList<>();
+            for (Player player : Bukkit.getOnlinePlayers()) names.add(player.getName());
+            return names;
+        }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("event") && sender.hasPermission("ezboost.admin")) {
+            if (args.length == 2) return List.of("start", "stop", "status");
+            if (args.length == 3 && args[1].equalsIgnoreCase("start")) {
+                return new ArrayList<>(com.skyblockexp.ezboost.gameplay.GameplayBoosts.EVENT_EFFECTS);
+            }
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("give") && sender.hasPermission("ezboost.give")) {
             List<String> names = new ArrayList<>();

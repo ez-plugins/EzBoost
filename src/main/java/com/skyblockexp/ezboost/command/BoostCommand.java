@@ -10,8 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -23,11 +21,21 @@ public final class BoostCommand implements CommandExecutor, TabCompleter {
     private final BoostManager boostManager;
     private final BoostGui boostGui;
     private final Messages messages;
+    private final com.skyblockexp.ezboost.gameplay.DailyClaims dailyClaims;
+    private final com.skyblockexp.ezboost.gui.BoostTokenFactory tokens;
 
     public BoostCommand(BoostManager boostManager, BoostGui boostGui, Messages messages) {
+        this(boostManager, boostGui, messages, null, null);
+    }
+
+    public BoostCommand(BoostManager boostManager, BoostGui boostGui, Messages messages,
+                        com.skyblockexp.ezboost.gameplay.DailyClaims dailyClaims,
+                        com.skyblockexp.ezboost.gui.BoostTokenFactory tokens) {
         this.boostManager = Objects.requireNonNull(boostManager, "boostManager");
         this.boostGui = Objects.requireNonNull(boostGui, "boostGui");
         this.messages = Objects.requireNonNull(messages, "messages");
+        this.dailyClaims = dailyClaims;
+        this.tokens = tokens;
     }
 
     @Override
@@ -75,11 +83,99 @@ public final class BoostCommand implements CommandExecutor, TabCompleter {
             if (boostGui.isEnabled()) {
                 boostGui.open(player);
             } else {
-                player.sendMessage(Component.text("Usage: /boost <boostKey>", NamedTextColor.YELLOW));
+                player.sendMessage("\u00a7eUsage: /boost <boostKey>");
             }
             return true;
         }
         String boostKey = args[0].toLowerCase(Locale.ROOT);
+        if ("categories".equals(boostKey)) {
+            boostGui.openCategories(player);
+            return true;
+        }
+        if ("category".equals(boostKey)) {
+            if (args.length < 2) boostGui.openCategories(player);
+            else boostGui.open(player, args[1]);
+            return true;
+        }
+        if ("upgrade".equals(boostKey)) {
+            if (!player.hasPermission("ezboost.upgrade")) {
+                player.sendMessage(messages.message("no-permission"));
+                return true;
+            }
+            var gameplay = boostManager.gameplay();
+            if (gameplay == null || tokens == null || args.length < 2) {
+                player.sendMessage("§eUsage: /boost upgrade <source>");
+                return true;
+            }
+            String source = args[1].toLowerCase(Locale.ROOT);
+            var recipe = gameplay.settings().tokenUpgrades().get(source);
+            var target = recipe == null ? null : boostManager.getBoost(recipe.target(), player).orElse(null);
+            if (target == null || !target.enabled() || (target.permission() != null && !target.permission().isBlank()
+                    && !player.hasPermission(target.permission()))) {
+                player.sendMessage("§cThis token upgrade is unavailable.");
+                return true;
+            }
+            var inventory = player.getInventory();
+            var contents = inventory.getStorageContents();
+            var matching = new ArrayList<Integer>();
+            int count = 0;
+            for (int i = 0; i < contents.length; i++) {
+                var item = contents[i];
+                if (item == null || !item.hasItemMeta()) continue;
+                String key = item.getItemMeta().getPersistentDataContainer().get(tokens.tokenKey(),
+                        org.bukkit.persistence.PersistentDataType.STRING);
+                if (source.equals(key)) { matching.add(i); count += item.getAmount(); }
+            }
+            if (count < recipe.count()) {
+                player.sendMessage("§cYou need " + recipe.count() + " " + source + " tokens.");
+                return true;
+            }
+            int needed = recipe.count();
+            for (int slot : matching) {
+                var item = contents[slot];
+                int take = Math.min(needed, item.getAmount());
+                item.setAmount(item.getAmount() - take);
+                inventory.setItem(slot, item.getAmount() == 0 ? null : item);
+                if ((needed -= take) == 0) break;
+            }
+            inventory.addItem(tokens.createToken(target, 1)).values()
+                    .forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+            player.sendMessage("§aToken upgraded to " + target.key() + ".");
+            return true;
+        }
+
+        if ("daily".equals(boostKey)) {
+            var gameplay = boostManager.gameplay();
+            if (dailyClaims == null || tokens == null || gameplay == null || !gameplay.settings().dailyEnabled()) {
+                player.sendMessage("§cDaily rewards are disabled.");
+                return true;
+            }
+            if (!player.hasPermission("ezboost.daily")) {
+                player.sendMessage(messages.message("no-permission"));
+                return true;
+            }
+            var boost = boostManager.getBoost(gameplay.settings().dailyBoost(), player).orElse(null);
+            if (boost == null || !boost.enabled() || (boost.permission() != null && !boost.permission().isBlank()
+                    && !player.hasPermission(boost.permission()))) {
+                player.sendMessage("§cDaily reward is unavailable.");
+                return true;
+            }
+            long now = System.currentTimeMillis() / 1000;
+            long interval = gameplay.settings().dailyInterval();
+            long remaining = dailyClaims.remaining(player.getUniqueId(), interval, now);
+            if (remaining > 0) {
+                player.sendMessage("§eNext daily reward in " + remaining + "s.");
+                return true;
+            }
+            if (!dailyClaims.claim(player.getUniqueId(), interval, now)) {
+                player.sendMessage("§cCould not save your claim. Contact an administrator.");
+                return true;
+            }
+            var leftovers = player.getInventory().addItem(tokens.createToken(boost, 1));
+            leftovers.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+            player.sendMessage("§aDaily boost token claimed.");
+            return true;
+        }
 
         // /boost top [page]
         if ("top".equals(boostKey)) {
@@ -124,6 +220,10 @@ public final class BoostCommand implements CommandExecutor, TabCompleter {
                 completions.add("top");
             }
             if (sender instanceof Player) {
+                if ("categories".startsWith(prefix)) completions.add("categories");
+                if ("category".startsWith(prefix)) completions.add("category");
+                if (sender.hasPermission("ezboost.daily") && "daily".startsWith(prefix)) completions.add("daily");
+                if (sender.hasPermission("ezboost.upgrade") && "upgrade".startsWith(prefix)) completions.add("upgrade");
                 for (String key : boostManager.getBoosts((Player)sender).keySet()) {
                     if (key.startsWith(prefix)) {
                         completions.add(key);
@@ -131,6 +231,14 @@ public final class BoostCommand implements CommandExecutor, TabCompleter {
                 }
             }
             return completions;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("category") && boostManager.gameplay() != null) {
+            return new ArrayList<>(boostManager.gameplay().settings().categories().keySet());
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("upgrade") && sender.hasPermission("ezboost.upgrade")
+                && boostManager.gameplay() != null) {
+            return boostManager.gameplay().settings().tokenUpgrades().keySet().stream()
+                    .filter(key -> key.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();
     }

@@ -1,5 +1,5 @@
 [![CI](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml/badge.svg)](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml)
-[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.2.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
+[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.3.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
 [![Coverage](https://img.shields.io/codecov/c/github/ez-plugins/ezboost)](https://codecov.io/github/ez-plugins/ezboost)
 [![Docs](https://img.shields.io/badge/Docs-GitHub_Pages-blue?logo=github)](https://ez-plugins.github.io/EzBoost)
 [![Platform](https://img.shields.io/badge/Platform-Spigot%20%7C%20Paper%20%7C%20Bukkit%20%7C%20Folia-blue)](#)
@@ -47,6 +47,12 @@ WorldGuard regions, and players can receive tradeable **boost tokens** as crate 
 
 ## Installation
 
+The current build targets Minecraft 1.21+ servers. Paper 26.4.1 build 81
+has been smoke-tested on Java 25. Paper's 26.4.1 builds are currently alpha.
+Use the Java version required by your server; Java 21 or newer is required
+for the bundled Adventure libraries. Other 26.4.1 server platforms still need
+separate verification.
+
 1. Download `EzBoost-<version>.jar` from the [releases page](https://github.com/ez-plugins/ezboost/releases).
 2. Drop the JAR into your server's `plugins/` folder.
 3. Start (or restart) your server – EzBoost generates all config files in `plugins/EzBoost/`.
@@ -59,6 +65,11 @@ WorldGuard regions, and players can receive tradeable **boost tokens** as crate 
 ---
 
 ## Commands
+
+For ready-to-use examples, see the [boost recipes](docs/boost-recipes.md).
+See [gameplay boosts](docs/gameplay.md) for new effects, token upgrades, daily claims and server events.
+Run `/ezboost doctor [player]` with `ezboost.admin` to check loaded
+settings and optionally an online player's permissions.
 
 | Command | Description | Permission |
 |---------|-------------|------------|
@@ -168,7 +179,7 @@ effect types, and listening to lifecycle events (`BoostStartEvent`, `BoostEndEve
 <dependency>
   <groupId>com.github.ez-plugins</groupId>
   <artifactId>EzBoost</artifactId>
-  <version>2.2.0</version>
+  <version>2.3.0</version>
 </dependency>
 ```
 

@@ -136,12 +136,12 @@ public class EffectSelectionGui {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            ItemMetaCompat.setDisplayName(meta, Component.text(formatEffectName(effect.key().value())));
+            ItemMetaCompat.setDisplayName(meta, Component.text(formatEffectName(effect.getKey().getKey())));
             List<Component> lore = new ArrayList<>();
             lore.add(Component.text("Click to select this effect"));
             lore.add(Component.text("You will be prompted for the amplifier"));
             ItemMetaCompat.setLore(meta, lore);
-            meta.getPersistentDataContainer().set(effectKey, PersistentDataType.STRING, effect.key().value());
+            meta.getPersistentDataContainer().set(effectKey, PersistentDataType.STRING, effect.getKey().getKey());
             item.setItemMeta(meta);
         }
         return item;
@@ -159,7 +159,7 @@ public class EffectSelectionGui {
     }
 
     private Material getEffectMaterial(PotionEffectType effect) {
-        return switch (effect.key().value().toLowerCase()) {
+        return switch (effect.getKey().getKey().toLowerCase()) {
             case "speed" -> Material.SUGAR;
             case "slow" -> Material.SOUL_SAND;
             case "fast_digging" -> Material.GOLDEN_PICKAXE;
@@ -238,13 +238,13 @@ public class EffectSelectionGui {
     private void promptForAmplifier(Player player, PotionEffectType effectType) {
         onChatInputStart.accept(player.getUniqueId());
         player.closeInventory();
-        player.sendMessage(legacySerializer.serialize(Component.text("Selected effect: " + formatEffectName(effectType.key().value()))));
+        player.sendMessage(legacySerializer.serialize(Component.text("Selected effect: " + formatEffectName(effectType.getKey().getKey()))));
         player.sendMessage(legacySerializer.serialize(Component.text("Enter amplifier level (0-255, 0 = level 1):")));
         // Store the effect type for later use
         player.getPersistentDataContainer().set(
             new NamespacedKey(plugin, "selected-effect"),
             PersistentDataType.STRING,
-            effectType.key().value()
+            effectType.getKey().getKey()
         );
     }
 

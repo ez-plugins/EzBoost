@@ -65,6 +65,31 @@ public class EzBoostCommandTest {
     // ── no args ───────────────────────────────────────────────────────────────
 
     @Test
+    void doctorRequiresAdminPermission() {
+        PlayerMock player = server.addPlayer();
+        ezBoostCommand.onCommand(player, command, "ezboost", new String[]{"doctor"});
+        verify(messages).message("no-permission");
+        verify(boostManager, never()).diagnostics(any());
+    }
+
+    @Test
+    void doctorChecksSelectedOnlinePlayer() {
+        PlayerMock player = server.addPlayer();
+        when(boostManager.diagnostics(player)).thenReturn(java.util.List.of("Example issue"));
+        ezBoostCommand.onCommand(server.getConsoleSender(), command, "ezboost",
+                new String[]{"doctor", player.getName()});
+        verify(boostManager).diagnostics(player);
+    }
+
+    @Test
+    void doctorRejectsOfflinePlayer() {
+        ezBoostCommand.onCommand(server.getConsoleSender(), command, "ezboost",
+                new String[]{"doctor", "missing-player"});
+        verify(messages).message("invalid-target");
+        verify(boostManager, never()).diagnostics(any());
+    }
+
+    @Test
     void onCommand_noArgs_sendsUsageAndReturnsTrue() {
         CommandSender console = server.getConsoleSender();
         boolean result = ezBoostCommand.onCommand(console, command, "ezboost", new String[]{});

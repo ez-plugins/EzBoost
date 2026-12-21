@@ -54,15 +54,71 @@ public final class BoostGui {
     }
 
     public void open(Player player) {
+        open(player, null);
+    }
+
+    public void open(Player player, String category) {
         if (!settings.enabled()) {
             return;
         }
         Component title = miniMessage.deserialize(settings.title());
-        BoostGuiHolder holder = new BoostGuiHolder();
+        if (category != null) {
+            title = title.append(Component.text(" | " + category, net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY));
+        }
+        BoostGuiHolder holder = new BoostGuiHolder(category);
         Inventory inventory = createInventory(holder, title);
         holder.setInventory(inventory);
         fillInventory(inventory, player);
         player.openInventory(inventory);
+    }
+
+    public void openCategories(Player player) {
+        if (!settings.enabled() || boostManager.gameplay() == null) return;
+        var categories = boostManager.gameplay().settings().categories();
+        List<String> names = new ArrayList<>(categories.keySet());
+        if (names.stream().noneMatch(n -> n.equalsIgnoreCase("Other"))) names.add("Other");
+        int size = Math.min(54, Math.max(9, ((names.size() + 8) / 9) * 9));
+        CategoryHolder holder = new CategoryHolder();
+        Inventory inventory = Bukkit.createInventory(holder, size, "Boost Categories");
+        holder.setInventory(inventory);
+        for (int i = 0; i < Math.min(size, names.size()); i++) {
+            Material icon = switch (names.get(i).toLowerCase(Locale.ROOT)) {
+                case "movement" -> Material.FEATHER;
+                case "gathering" -> Material.DIAMOND_PICKAXE;
+                case "combat" -> Material.IRON_SWORD;
+                case "rewards" -> Material.EMERALD;
+                default -> Material.BOOK;
+            };
+            ItemStack item = new ItemStack(icon);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName("§b" + names.get(i));
+            meta.getPersistentDataContainer().set(categoryKey(), PersistentDataType.STRING, names.get(i));
+            item.setItemMeta(meta);
+            inventory.setItem(i, item);
+        }
+        player.openInventory(inventory);
+    }
+
+    public NamespacedKey categoryKey() { return new NamespacedKey(plugin, "category"); }
+
+    public void openCategoriesLater(Player player) {
+        com.skyblockexp.ezboost.FoliaScheduler.runEntityTask(plugin, player, () -> openCategories(player));
+    }
+
+    public void openCategoryLater(Player player, String category) {
+        com.skyblockexp.ezboost.FoliaScheduler.runEntityTask(plugin, player, () -> open(player, category));
+    }
+
+    private boolean inCategory(String key, String category) {
+        if (category == null || boostManager.gameplay() == null) return true;
+        String found = "Other";
+        for (var entry : boostManager.gameplay().settings().categories().entrySet()) {
+            if (entry.getValue().stream().anyMatch(k -> k.equalsIgnoreCase(key))) {
+                found = entry.getKey();
+                break;
+            }
+        }
+        return found.equalsIgnoreCase(category);
     }
 
     public void refresh(Player player, Inventory inventory) {
@@ -77,13 +133,28 @@ public final class BoostGui {
         inventory.clear();
         fillFiller(inventory);
         Map<String, BoostDefinition> boosts = boostManager.getBoosts(player);
+        String category = inventory.getHolder() instanceof BoostGuiHolder holder ? holder.category() : null;
+        int categorySlot = 0;
         for (Map.Entry<String, BoostDefinition> entry : boosts.entrySet()) {
             String key = entry.getKey().toLowerCase(Locale.ROOT);
-            Integer slot = settings.slots().get(key);
+            if (!inCategory(key, category)) continue;
+            Integer slot = category == null ? settings.slots().get(key) : categorySlot++;
             if (slot == null || slot < 0 || slot >= inventory.getSize()) {
                 continue;
             }
             inventory.setItem(slot, createBoostItem(player, entry.getValue()));
+        }
+        if (boostManager.gameplay() != null && !boostManager.gameplay().settings().categories().isEmpty()) {
+            for (int slot = inventory.getSize() - 1; slot >= 0; slot--) {
+                if (settings.slots().containsValue(slot)) continue;
+                ItemStack button = new ItemStack(Material.BOOK);
+                ItemMeta meta = button.getItemMeta();
+                meta.setDisplayName("Boost Categories");
+                meta.getPersistentDataContainer().set(categoryKey(), PersistentDataType.STRING, "");
+                button.setItemMeta(meta);
+                inventory.setItem(slot, button);
+                break;
+            }
         }
     }
 
@@ -125,7 +196,7 @@ public final class BoostGui {
             for (BoostEffect effect : boost.effects()) {
                 String effectLine;
                 if (effect.type() != null) {
-                    effectLine = "Effect: " + effect.type().key().value() + " (" + effect.amplifier() + ")";  
+                    effectLine = "Effect: " + effect.type().getKey().getKey() + " (" + effect.amplifier() + ")";
                 } else {
                     CustomBoostEffect custom = boostManager.getCustomEffect(effect.customName());
                     String name = custom != null ? custom.getName() : effect.customName();

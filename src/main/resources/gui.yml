@@ -57,3 +57,19 @@ gui:
     xpboost: 40
     diver: 41
     guardian: 42
+    fishing: 0
+    loot: 1
+    farming: 2
+    mining_fortune: 3
+    magnet: 4
+    repair: 5
+    phoenix: 6
+    hunting: 7
+    night_hunter: 8
+    flight: 9
+    treasure: 10
+    lucky_streak: 16
+    mining_silver: 17
+    mining_gold: 18
+    vote_reward: 19
+    event_reward: 25

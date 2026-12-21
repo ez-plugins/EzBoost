@@ -36,7 +36,16 @@ public final class BoostGuiListener implements Listener {
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         Inventory inventory = event.getView().getTopInventory();
-        if (inventory.getHolder() instanceof BoostGuiHolder) {
+        if (inventory.getHolder() instanceof com.skyblockexp.ezboost.gui.CategoryHolder) {
+            event.setCancelled(true);
+            if (event.getRawSlot() < 0 || event.getRawSlot() >= inventory.getSize()
+                    || !(event.getWhoClicked() instanceof Player player)) return;
+            ItemStack item = event.getCurrentItem();
+            if (item == null || !item.hasItemMeta()) return;
+            String category = item.getItemMeta().getPersistentDataContainer()
+                    .get(boostGui.categoryKey(), PersistentDataType.STRING);
+            if (category != null) boostGui.openCategoryLater(player, category);
+        } else if (inventory.getHolder() instanceof BoostGuiHolder) {
             handleBoostGuiClick(event, inventory);
         } else if (inventory.getHolder() instanceof AdminBoostCreationHolder) {
             handleAdminGuiClick(event);
@@ -64,6 +73,10 @@ public final class BoostGuiListener implements Listener {
         }
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
+            return;
+        }
+        if (meta.getPersistentDataContainer().has(boostGui.categoryKey(), PersistentDataType.STRING)) {
+            boostGui.openCategoriesLater(player);
             return;
         }
         NamespacedKey key = boostGui.boostKey();

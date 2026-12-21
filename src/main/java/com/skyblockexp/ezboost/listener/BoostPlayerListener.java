@@ -8,6 +8,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 
 public final class BoostPlayerListener implements Listener {
     private final BoostManager boostManager;
@@ -20,11 +21,17 @@ public final class BoostPlayerListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         boostManager.handleJoin(player);
+        boostManager.autoActivate(player);
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         boostManager.handleQuit(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        boostManager.autoActivate(event.getPlayer());
     }
 
     @EventHandler
