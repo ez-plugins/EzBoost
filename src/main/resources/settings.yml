@@ -1,3 +1,7 @@
+update-notify: true
+notify-on-join: true
+notify-in-console: false
+
 settings:
   replace-active-boost: false
   refund-on-fail: true

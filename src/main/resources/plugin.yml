@@ -18,6 +18,9 @@ commands:
     description: EzBoost administration commands.
     usage: /ezboost <about|reload|give|create|stats|doctor|event> [args]
 permissions:
+  ezboost.notify.update:
+    description: Receive EzBoost update notifications on join.
+    default: op
   ezboost.use:
     description: Use boosts.
     default: true

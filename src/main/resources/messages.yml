@@ -86,3 +86,6 @@ about: |
     - Duration-max: <white><duration-max></white>
     - Amplifier-min: <white><amplifier-min></white>
     - Amplifier-max: <white><amplifier-max></white>
+update-notification: "<gray>EzBoost <white>%new_version%</white> is available. %link%</gray>"
+update-link: "<aqua>[Download]</aqua>"
+update-link-hover: "<gray>Open the EzBoost page on SpigotMC</gray>"

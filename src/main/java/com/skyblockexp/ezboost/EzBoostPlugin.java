@@ -39,7 +39,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public class EzBoostPlugin extends JavaPlugin {
     private static final int BSTATS_PLUGIN_ID = 28496;
-    private static final int SPIGOT_RESOURCE_ID = 131030;
+    private static final int SPIGOT_RESOURCE_ID = 131146;
+    private SpigotUpdateChecker updateChecker;
     private boolean papiHooked = false;
     private EzBoostConfig config;
     private Messages messages;
@@ -134,7 +135,14 @@ public class EzBoostPlugin extends JavaPlugin {
         }
 
         initializeMetrics();
-        new SpigotUpdateChecker(this, SPIGOT_RESOURCE_ID).checkForUpdates();
+        updateChecker = new SpigotUpdateChecker(this, SPIGOT_RESOURCE_ID, messages);
+        configureUpdateChecker();
+        getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            @org.bukkit.event.EventHandler
+            public void onJoin(org.bukkit.event.player.PlayerJoinEvent event) {
+                updateChecker.onJoin(event.getPlayer());
+            }
+        }, this);
 
         StartupLogger.logEnable(
             getLogger(),
@@ -161,6 +169,13 @@ public class EzBoostPlugin extends JavaPlugin {
         economyService.setup(config.economySettings());
         boostManager.reload(config, messages, economyService);
         boostGui.reload(config.guiSettings());
+        configureUpdateChecker();
+    }
+
+    private void configureUpdateChecker() {
+        var settings = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "settings.yml"));
+        updateChecker.configure(settings.getBoolean("update-notify", true),
+                settings.getBoolean("notify-on-join", true), settings.getBoolean("notify-in-console", false));
     }
 
     private void registerCommands() {
