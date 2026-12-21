@@ -60,6 +60,13 @@ This document details all commands provided by EzBoost, including syntax, argume
 
 ## Admin Commands
 
+### `/ezboost stats [player]`
+
+View your boost statistics with `ezboost.stats` (enabled by default).
+To inspect an online player, also grant `ezboost.stats.others` (operators by default)
+or its alias `check.booster`. The console can specify a player as well.
+The count uses the boost leaderboard's recorded activations, including free boosts.
+
 ### `/ezboost doctor [player]`
 
 Requires `ezboost.admin`. Run from the console or in game to inspect loaded

@@ -16,8 +16,7 @@ commands:
     permission: ezboost.top
   ezboost:
     description: EzBoost administration commands.
-    usage: /ezboost <about|reload|give|create|stats|doctor> [args]
-    permission: ezboost.admin
+    usage: /ezboost <about|reload|give|create|stats|doctor|event> [args]
 permissions:
   ezboost.use:
     description: Use boosts.
@@ -40,6 +39,14 @@ permissions:
   ezboost.stats:
     description: View your own boost stats.
     default: true
+  ezboost.stats.others:
+    description: View another online player's boost stats.
+    default: op
+  check.booster:
+    description: Alias for viewing another online player's boost stats.
+    default: false
+    children:
+      ezboost.stats.others: true
   ezboost.daily:
     description: Claim a daily boost token.
     default: true
