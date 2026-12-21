@@ -64,4 +64,44 @@ class BoostGuiFeatureTest {
         new BoostGui(plugin, manager, GuiSettings.disabled()).open(player);
         verifyNoInteractions(manager);
     }
+
+    @Test
+    void categorySelectorFiltersAndNavigatesWithoutAllowingItemMovement() {
+        var plugin = MockBukkit.createMockPlugin();
+        var player = MockBukkit.getMock().addPlayer();
+        var manager = mock(BoostManager.class);
+        var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        yaml.set("categories.Gathering", List.of("speed"));
+        yaml.set("categories.Combat", List.of("strength"));
+        var gameplay = new com.skyblockexp.ezboost.gameplay.GameplayBoosts(plugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(yaml));
+        when(manager.gameplay()).thenReturn(gameplay);
+        when(manager.currencyFormatter()).thenReturn(new com.skyblockexp.ezboost.economy.CurrencyFormatter(null));
+        var speed = new BoostDefinition("speed", "Speed", Material.SUGAR, List.of(),
+                new BoostCommands(List.of(), List.of(), List.of()), 60, 120, 0, null, true);
+        var strength = new BoostDefinition("strength", "Strength", Material.BLAZE_POWDER, List.of(),
+                new BoostCommands(List.of(), List.of(), List.of()), 60, 120, 0, null, true);
+        when(manager.getBoosts(player)).thenReturn(Map.of("speed", speed, "strength", strength));
+        var settings = new GuiSettings(true, "Boosts", 27, true, null,
+                List.of(), Map.of(), Map.of("speed", 0, "strength", 1), true);
+        var gui = new BoostGui(plugin, manager, settings);
+        var listener = new BoostGuiListener(gui, mock(AdminBoostCreationGui.class), manager);
+        gui.open(player);
+        var nav = new InventoryClickEvent(player.getOpenInventory(), InventoryType.SlotType.CONTAINER,
+                26, ClickType.LEFT, InventoryAction.PICKUP_ALL);
+        listener.onInventoryClick(nav);
+        assertTrue(nav.isCancelled());
+        MockBukkit.getMock().getScheduler().performTicks(2);
+        assertInstanceOf(CategoryHolder.class, player.getOpenInventory().getTopInventory().getHolder());
+        assertEquals(Material.DIAMOND_PICKAXE, player.getOpenInventory().getTopInventory().getItem(0).getType());
+        var select = new InventoryClickEvent(player.getOpenInventory(), InventoryType.SlotType.CONTAINER,
+                0, ClickType.LEFT, InventoryAction.PICKUP_ALL);
+        listener.onInventoryClick(select);
+        assertTrue(select.isCancelled());
+        MockBukkit.getMock().getScheduler().performTicks(2);
+        assertInstanceOf(BoostGuiHolder.class, player.getOpenInventory().getTopInventory().getHolder());
+        assertEquals("Gathering", ((BoostGuiHolder) player.getOpenInventory().getTopInventory().getHolder()).category());
+        assertEquals(Material.SUGAR, player.getOpenInventory().getTopInventory().getItem(0).getType());
+        assertEquals(Material.BOOK, player.getOpenInventory().getTopInventory().getItem(26).getType());
+    }
 }

@@ -90,6 +90,24 @@ public class EzBoostCommandTest {
     }
 
     @Test
+    void eventCommandsStartInspectRejectInvalidAndStop() {
+        var gameplay = new com.skyblockexp.ezboost.gameplay.GameplayBoosts(mockPlugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(
+                        new org.bukkit.configuration.file.YamlConfiguration()));
+        when(boostManager.gameplay()).thenReturn(gameplay);
+        var console = server.getConsoleSender();
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "start", "fishing", "2", "60"});
+        assertNotNull(gameplay.currentEvent(System.currentTimeMillis()));
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "status"});
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "stop"});
+        assertNull(gameplay.currentEvent(System.currentTimeMillis()));
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "start", "fishing", "bad", "60"});
+        assertNull(gameplay.currentEvent(System.currentTimeMillis()));
+        assertEquals(java.util.List.of("start", "stop", "status"),
+                ezBoostCommand.onTabComplete(console, command, "ezboost", new String[]{"event", ""}));
+    }
+
+    @Test
     void onCommand_noArgs_sendsUsageAndReturnsTrue() {
         CommandSender console = server.getConsoleSender();
         boolean result = ezBoostCommand.onCommand(console, command, "ezboost", new String[]{});

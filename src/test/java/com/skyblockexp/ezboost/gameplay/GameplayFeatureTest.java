@@ -189,4 +189,29 @@ class GameplayFeatureTest {
         assertEquals(0, basicCount);
         assertEquals(2, silverCount);
     }
+
+    @Test void repairPulseHonorsWorldRestrictionsAndStopsOnRemoval() {
+        var tool = new ItemStack(Material.DIAMOND_PICKAXE);
+        var meta = (org.bukkit.inventory.meta.Damageable) tool.getItemMeta();
+        meta.setDamage(10);
+        tool.setItemMeta(meta);
+        player.getInventory().setItemInMainHand(tool);
+        var yaml = new YamlConfiguration();
+        yaml.set("repair-per-pulse", 2);
+        yaml.set("pulse-ticks", 20);
+        boosts.reload(GameplaySettings.read(yaml), world -> false);
+        var repair = effect("repair");
+        repair.apply(player, 1);
+        MockBukkit.getMock().getScheduler().performTicks(2);
+        assertEquals(10, ((org.bukkit.inventory.meta.Damageable) player.getInventory()
+                .getItemInMainHand().getItemMeta()).getDamage());
+        boosts.reload(GameplaySettings.read(yaml), world -> true);
+        MockBukkit.getMock().getScheduler().performTicks(20);
+        assertEquals(6, ((org.bukkit.inventory.meta.Damageable) player.getInventory()
+                .getItemInMainHand().getItemMeta()).getDamage());
+        repair.remove(player);
+        MockBukkit.getMock().getScheduler().performTicks(40);
+        assertEquals(6, ((org.bukkit.inventory.meta.Damageable) player.getInventory()
+                .getItemInMainHand().getItemMeta()).getDamage());
+    }
 }

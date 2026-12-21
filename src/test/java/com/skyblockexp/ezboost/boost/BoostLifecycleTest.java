@@ -189,4 +189,56 @@ class BoostLifecycleTest {
         assertFalse(manager.activate(player, "other", BoostManager.ActivationSource.COMMAND));
         assertTrue(manager.getCooldownRemainingForEffect(player, speed.effects().get(0)) > 0);
     }
+
+    @Test
+    void diagnosticsReportsPermissionsAndAllEconomyConfigurations() {
+        var paid = boost("speed", true, "rank.vip", 20);
+        when(config.boosts()).thenReturn(Map.of("speed", paid, "disabled", boost("disabled", false, null, 20)));
+        when(config.inspectBoosts(manager)).thenReturn(List.of("Invalid effect"));
+        player.addAttachment(plugin, "ezboost.use", false);
+        when(config.economySettings()).thenReturn(new EzBoostConfig.EconomySettings(false, false, null, true, ",", ".", 2));
+        var issues = manager.diagnostics(player);
+        assertTrue(issues.contains("Invalid effect"));
+        assertTrue(issues.stream().anyMatch(s -> s.contains("ezboost.use")));
+        assertTrue(issues.stream().anyMatch(s -> s.contains("rank.vip")));
+        assertTrue(issues.stream().anyMatch(s -> s.contains("economy is disabled")));
+        when(config.economySettings()).thenReturn(new EzBoostConfig.EconomySettings(true, false, null, true, ",", ".", 2));
+        assertTrue(manager.diagnostics(null).stream().anyMatch(s -> s.contains("Vault integration is disabled")));
+        when(config.economySettings()).thenReturn(new EzBoostConfig.EconomySettings(true, true, null, true, ",", ".", 2));
+        assertTrue(manager.diagnostics(null).stream().anyMatch(s -> s.contains("Vault economy unavailable")));
+        when(economy.isAvailable()).thenReturn(true);
+        assertEquals(List.of("Invalid effect"), manager.diagnostics(null));
+        var unloaded = new BoostManager(plugin, null, mock(Messages.class), economy, repository);
+        assertTrue(unloaded.diagnostics(null).get(0).contains("not loaded"));
+    }
+
+    @Test
+    void autoActivationSkipsUnavailableAndKeepsExistingBoost() {
+        var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        yaml.set("auto-activate", List.of("missing", "speed"));
+        var gameplay = new com.skyblockexp.ezboost.gameplay.GameplayBoosts(plugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(yaml));
+        manager.setGameplay(gameplay);
+        manager.autoActivate(player);
+        assertEquals("speed", manager.getActiveBoostKey(player));
+        manager.autoActivate(player);
+        verify(repository, times(1)).save(anyMap());
+        manager.handleQuit(player);
+    }
+
+    @Test
+    void tokenExtendsActiveBoostUpToConfiguredCap() {
+        var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        yaml.set("max-remaining-seconds", 90);
+        var gameplay = new com.skyblockexp.ezboost.gameplay.GameplayBoosts(plugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(yaml));
+        manager.setGameplay(gameplay);
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.TOKEN));
+        assertTrue(manager.getActiveBoostTimeRemaining(player) <= 90);
+        yaml.set("max-remaining-seconds", 50);
+        gameplay.reload(com.skyblockexp.ezboost.gameplay.GameplaySettings.read(yaml), world -> true);
+        assertFalse(manager.activate(player, "speed", BoostManager.ActivationSource.TOKEN));
+        manager.handleQuit(player);
+    }
 }
