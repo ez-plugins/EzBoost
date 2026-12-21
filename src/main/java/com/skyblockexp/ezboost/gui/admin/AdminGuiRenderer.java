@@ -104,7 +104,7 @@ public class AdminGuiRenderer {
             if (!state.getEffects().isEmpty()) {
                 lore.add(Component.text("§7Current effects:"));
                 for (BoostEffect effect : state.getEffects()) {
-                    String effectName = effect.type() != null ? formatEffectName(effect.type().key().value()) : "Custom";
+                    String effectName = effect.type() != null ? formatEffectName(effect.type().getKey().getKey()) : "Custom";
                     lore.add(Component.text("§8• §f" + effectName + " §6" + effect.amplifier()));
                 }
             } else {

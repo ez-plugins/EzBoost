@@ -125,12 +125,19 @@ public final class StorageFactory {
         // Run migrations (CREATE TABLE IF NOT EXISTS)
         runMigrations(store, dialect, logger);
 
-        ModelRepository<PlayerBoostStateRecord> stateRepo =
-                new ModelRepository<>(store, PREFIX_STATES, PlayerBoostStateRecord.FACTORY, dialect);
-        ModelRepository<PlayerCooldownRecord> cooldownRepo =
-                new ModelRepository<>(store, PREFIX_COOLDOWNS, PlayerCooldownRecord.FACTORY, dialect);
-        ModelRepository<BoostPurchaseRecord> leaderboardRepo =
-                new ModelRepository<>(store, PREFIX_LEADERBOARD, BoostPurchaseRecord.FACTORY, dialect);
+        boolean conflictSyntax = dialect == SqlDialect.SQLITE || dialect == SqlDialect.POSTGRESQL;
+        ModelRepository<PlayerBoostStateRecord> stateRepo = conflictSyntax
+                ? new ConflictUpsertRepository<>(store, PREFIX_STATES, TABLE_STATES,
+                        List.of("active_boost", "boost_end"), PlayerBoostStateRecord.FACTORY, dialect)
+                : new ModelRepository<>(store, PREFIX_STATES, PlayerBoostStateRecord.FACTORY, dialect);
+        ModelRepository<PlayerCooldownRecord> cooldownRepo = conflictSyntax
+                ? new ConflictUpsertRepository<>(store, PREFIX_COOLDOWNS, TABLE_COOLDOWNS,
+                        List.of("cooldown_end"), PlayerCooldownRecord.FACTORY, dialect)
+                : new ModelRepository<>(store, PREFIX_COOLDOWNS, PlayerCooldownRecord.FACTORY, dialect);
+        ModelRepository<BoostPurchaseRecord> leaderboardRepo = conflictSyntax
+                ? new ConflictUpsertRepository<>(store, PREFIX_LEADERBOARD, TABLE_LEADERBOARD,
+                        List.of("player_name", "total_purchases"), BoostPurchaseRecord.FACTORY, dialect)
+                : new ModelRepository<>(store, PREFIX_LEADERBOARD, BoostPurchaseRecord.FACTORY, dialect);
 
         return new StorageBundle(
                 new EzBoostRepository(stateRepo, cooldownRepo, logger),

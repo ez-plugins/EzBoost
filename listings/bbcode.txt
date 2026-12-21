@@ -6,14 +6,14 @@
 [SIZE=4][B]Why EzBoost?[/B][/SIZE]
 [LIST]
 [*][B]Clean, modern GUI[/B] – Let players browse available boosts, see cooldowns, costs, and status at a glance.
-[IMG]https://i.ibb.co/1GgSfvWs/image.png[/IMG]
+[IMG]IMAGE_URL_BOOST_MENU[/IMG]
 [*][B]Admin GUI[/B] – Create and manage boosts through an intuitive admin interface.
-[IMG]https://i.ibb.co/cXTcS3LT/image.png[/IMG]
+[IMG]IMAGE_URL_ADMIN[/IMG]
+[IMG]IMAGE_URL_CATEGORIES[/IMG]
+[IMG]IMAGE_URL_GATHERING[/IMG]
 [*][B]Fully configurable boosts[/B] – Define any potion effects, amplifiers, durations, and permissions per boost.
 [*][B]Cooldown control[/B] – Per-boost cooldowns with bypass permissions and optional per-type cooldown tracking.
-[IMG]https://i.ibb.co/nsKmgK0H/image.png[/IMG]
-[*][B]Guardian hover preview[/B] - Totem-style Guardian boost tooltip in the /boost GUI.
-[IMG]https://i.ibb.co/ccjW6qFZ/image.png[/IMG]
+[IMG]IMAGE_URL_ACTIVATION[/IMG]
 [*][B]Economy-ready[/B] – Optional Vault integration to charge currency per boost activation.
 [*][B]World restrictions[/B] – Allow/deny specific worlds for tight gameplay balancing.
 [*][B]Region-based overrides (WorldGuard)[/B] – Change boost effects, cost, or disable boosts in specific WorldGuard regions. WorldGuard is detected automatically if present.

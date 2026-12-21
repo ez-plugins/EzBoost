@@ -65,6 +65,49 @@ public class EzBoostCommandTest {
     // ── no args ───────────────────────────────────────────────────────────────
 
     @Test
+    void doctorRequiresAdminPermission() {
+        PlayerMock player = server.addPlayer();
+        ezBoostCommand.onCommand(player, command, "ezboost", new String[]{"doctor"});
+        verify(messages).message("no-permission");
+        verify(boostManager, never()).diagnostics(any());
+    }
+
+    @Test
+    void doctorChecksSelectedOnlinePlayer() {
+        PlayerMock player = server.addPlayer();
+        when(boostManager.diagnostics(player)).thenReturn(java.util.List.of("Example issue"));
+        ezBoostCommand.onCommand(server.getConsoleSender(), command, "ezboost",
+                new String[]{"doctor", player.getName()});
+        verify(boostManager).diagnostics(player);
+    }
+
+    @Test
+    void doctorRejectsOfflinePlayer() {
+        ezBoostCommand.onCommand(server.getConsoleSender(), command, "ezboost",
+                new String[]{"doctor", "missing-player"});
+        verify(messages).message("invalid-target");
+        verify(boostManager, never()).diagnostics(any());
+    }
+
+    @Test
+    void eventCommandsStartInspectRejectInvalidAndStop() {
+        var gameplay = new com.skyblockexp.ezboost.gameplay.GameplayBoosts(mockPlugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(
+                        new org.bukkit.configuration.file.YamlConfiguration()));
+        when(boostManager.gameplay()).thenReturn(gameplay);
+        var console = server.getConsoleSender();
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "start", "fishing", "2", "60"});
+        assertNotNull(gameplay.currentEvent(System.currentTimeMillis()));
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "status"});
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "stop"});
+        assertNull(gameplay.currentEvent(System.currentTimeMillis()));
+        ezBoostCommand.onCommand(console, command, "ezboost", new String[]{"event", "start", "fishing", "bad", "60"});
+        assertNull(gameplay.currentEvent(System.currentTimeMillis()));
+        assertEquals(java.util.List.of("start", "stop", "status"),
+                ezBoostCommand.onTabComplete(console, command, "ezboost", new String[]{"event", ""}));
+    }
+
+    @Test
     void onCommand_noArgs_sendsUsageAndReturnsTrue() {
         CommandSender console = server.getConsoleSender();
         boolean result = ezBoostCommand.onCommand(console, command, "ezboost", new String[]{});

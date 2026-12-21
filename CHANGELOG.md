@@ -10,6 +10,21 @@ Release tags use the `v` prefix (e.g. `v2.0.1`).
 
 ## [Unreleased]
 
+## [2.3.0]
+
+### Added
+
+- Configurable gameplay boosts for gathering, combat, utility and rewards.
+- Boost categories, daily token claims, token upgrades and server-wide events.
+- Admin diagnostics and documented boost recipes.
+- Expanded unit and feature tests for boost lifecycle, storage and integrations.
+
+### Changed
+
+- Compile against Paper 26.4.1 build 81 (alpha) and add a Paper 26.4.1 startup test.
+- Update Adventure and align the MockBukkit test runtime with its supported Paper API.
+- Refresh listing artwork and improve category navigation.
+
 ---
 
 ## [2.2.0] - 2026-05-29

@@ -5,7 +5,7 @@
 
     <groupId>com.skyblockexp</groupId>
     <artifactId>ezboost</artifactId>
-    <version>2.2.0</version>
+    <version>2.3.0</version>
     <name>EzBoost</name>
     <description>Standalone boost plugin with configurable potion boosts, cooldowns, and GUI.</description>
     <packaging>jar</packaging>
@@ -39,10 +39,10 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <maven.compiler.release>17</maven.compiler.release>
-        <paper.version>[26.1.2.build,)</paper.version>
+        <paper.version>26.4.1.build.81-alpha</paper.version>
         <mockbukkit.groupId>org.mockbukkit.mockbukkit</mockbukkit.groupId>
-        <mockbukkit.artifactId>mockbukkit-v26.1.2</mockbukkit.artifactId>
-        <mockbukkit.version>4.113.1</mockbukkit.version>
+        <mockbukkit.artifactId>mockbukkit-v26.3</mockbukkit.artifactId>
+        <mockbukkit.version>4.134.1</mockbukkit.version>
     </properties>
 
 
@@ -82,22 +82,22 @@
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-api</artifactId>
-            <version>4.26.1</version>
+            <version>5.2.0</version>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-key</artifactId>
-            <version>4.26.1</version>
+            <version>5.2.0</version>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-text-minimessage</artifactId>
-            <version>4.26.1</version>
+            <version>5.2.0</version>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
             <artifactId>adventure-text-serializer-legacy</artifactId>
-            <version>4.26.1</version>
+            <version>5.2.0</version>
         </dependency>
         <dependency>
             <groupId>net.kyori</groupId>
@@ -157,18 +157,30 @@
             <artifactId>sqlite-jdbc</artifactId>
             <version>3.46.1.3</version>
         </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.15</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>9.7.0</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mariadb.jdbc</groupId>
+            <artifactId>mariadb-java-client</artifactId>
+            <version>3.5.11</version>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <repositories>
         <repository>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
             <id>papermc</id>
-            <url>https://repo.papermc.io/repository/maven-snapshots/</url>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
         <repository>
             <id>enginehub</id>
@@ -205,6 +217,7 @@
                     <include>gui.yml</include>
                     <include>boosts.yml</include>
                     <include>storage.yml</include>
+                    <include>gameplay.yml</include>
                 </includes>
             </resource>
         </resources>
@@ -223,6 +236,18 @@
                     <version>3.5.5</version>
                     <configuration>
                         <useModulePath>false</useModulePath>
+                        <!-- MockBukkit currently targets 26.3; run unit tests with its matching API. -->
+                        <classpathDependencyExcludes>
+                            <classpathDependencyExclude>io.papermc.paper:paper-api</classpathDependencyExclude>
+                            <classpathDependencyExclude>org.spigotmc:spigot-api</classpathDependencyExclude>
+                        </classpathDependencyExcludes>
+                        <additionalClasspathDependencies>
+                            <additionalClasspathDependency>
+                                <groupId>io.papermc.paper</groupId>
+                                <artifactId>paper-api</artifactId>
+                                <version>26.3.build.272-stable</version>
+                            </additionalClasspathDependency>
+                        </additionalClasspathDependencies>
                     </configuration>
                 </plugin>
             <plugin>
@@ -290,6 +315,10 @@
                                     <include>com.github.EzFramework:jaloquent</include>
                                     <include>com.github.EzFramework:JavaQueryBuilder</include>
                                     <include>org.xerial:sqlite-jdbc</include>
+                                    <include>org.postgresql:postgresql</include>
+                                    <include>com.mysql:mysql-connector-j</include>
+                                    <include>com.google.protobuf:protobuf-java</include>
+                                    <include>org.mariadb.jdbc:mariadb-java-client</include>
                                     <include>net.kyori:adventure-api</include>
                                     <include>net.kyori:adventure-key</include>
                                     <include>net.kyori:adventure-text-minimessage</include>
@@ -297,6 +326,9 @@
                                     <include>net.kyori:examination-api</include>
                                 </includes>
                             </artifactSet>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
                             <relocations>
                                 <relocation>
                                     <pattern>org.bstats</pattern>

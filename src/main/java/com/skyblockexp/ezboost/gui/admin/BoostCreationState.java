@@ -145,7 +145,8 @@ public class BoostCreationState {
         // Save effects
         List<String> effectStrings = new ArrayList<>();
         for (BoostEffect effect : effects) {
-            effectStrings.add(effect.type().key().value() + ":" + effect.amplifier());
+            String name = effect.type() != null ? effect.type().getKey().getKey() : effect.customName();
+            if (name != null && !name.isBlank()) effectStrings.add(name + ":" + effect.amplifier());
         }
         section.set("effects", effectStrings);
     }
@@ -156,6 +157,8 @@ public class BoostCreationState {
     public void loadFromConfig(ConfigurationSection section) {
         key = section.getString("key");
         displayName = section.getString("displayName");
+        icon = Material.STONE;
+        slot = null;
         String iconName = section.getString("icon");
         if (iconName != null) {
             try {
@@ -185,9 +188,11 @@ public class BoostCreationState {
                         //noinspection deprecation
                         type = org.bukkit.potion.PotionEffectType.getByName(parts[0]);
                     }
+                    int amplifier = Integer.parseInt(parts[1]);
                     if (type != null) {
-                        int amplifier = Integer.parseInt(parts[1]);
                         effects.add(new BoostEffect(type, amplifier, null));
+                    } else if (!parts[0].isBlank()) {
+                        effects.add(new BoostEffect(null, amplifier, parts[0]));
                     }
                 } catch (Exception e) {
                     // Skip invalid effects

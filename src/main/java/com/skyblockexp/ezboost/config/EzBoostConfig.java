@@ -39,6 +39,7 @@ public final class EzBoostConfig {
     private EconomySettings economySettings;
     private GuiSettings guiSettings;
     private Map<String, BoostDefinition> boosts = new LinkedHashMap<>();
+    private ConfigurationSection rawBoosts;
     // Holds worldgroup definitions (group name -> list of world names)
     private Map<String, List<String>> worldGroups = new HashMap<>();
     // Holds boost overrides ("regions"/"worlds"/"worldgroups" -> name -> boostKey -> override section)
@@ -91,7 +92,8 @@ public final class EzBoostConfig {
             config.getInt("economy.format.decimal-places", 2)
         );
         guiSettings = loadGuiSettings(config.getConfigurationSection("gui"));
-        boosts = loadBoosts(config.getConfigurationSection("boosts"));
+        rawBoosts = config.getConfigurationSection("boosts");
+        boosts = loadBoosts(rawBoosts);
 
         // Load worldgroups (if present)
         worldGroups.clear();
@@ -145,10 +147,9 @@ public final class EzBoostConfig {
         for (BoostEffect effect : boost.effects()) {
             Map<String, Object> effectMap = new HashMap<>();
             if (effect.type() != null) {
-                effectMap.put("type", effect.type().key().value());
-            } else {
-                // For custom effects, we need to store the name somehow, but since BoostEffect doesn't have it, assume it's handled elsewhere
-                // For now, skip or handle later
+                effectMap.put("type", effect.type().getKey().getKey());
+            } else if (effect.customName() != null) {
+                effectMap.put("type", effect.customName());
             }
             effectMap.put("amplifier", effect.amplifier());
             effectsList.add(effectMap);
@@ -249,8 +250,7 @@ public final class EzBoostConfig {
             for (Map<?, ?> entry : effectsConfig) {
                 if (entry == null) continue;
                 String typeName = Objects.toString(entry.get("type"), "");
-                  PotionEffectType type = Registry.EFFECT.get(NamespacedKey.minecraft(typeName.toLowerCase(Locale.ROOT)));
-                  if (type == null) type = PotionEffectType.getByName(typeName.toUpperCase(Locale.ROOT));
+                  PotionEffectType type = resolveEffect(typeName);
                 if (type == null) continue;
                 int amplifier = readInt(entry.get("amplifier"), 0);
                 amplifier = clamp(amplifier, limits.amplifierMin(), limits.amplifierMax());
@@ -396,6 +396,19 @@ public final class EzBoostConfig {
         return boosts;
     }
 
+    public List<String> inspectBoosts(BoostManager manager) {
+        return com.skyblockexp.ezboost.diagnostics.BoostDiagnostics.inspect(rawBoosts, limits, name -> {
+            if (name.isBlank()) return false;
+            try {
+                PotionEffectType type = Registry.EFFECT.get(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT)));
+                if (type != null || PotionEffectType.getByName(name.toUpperCase(Locale.ROOT)) != null) return true;
+            } catch (IllegalArgumentException ignored) {
+                // Custom effect names may not be valid Minecraft keys.
+            }
+            return manager.getCustomEffect(name) != null;
+        }, name -> Material.matchMaterial(name.toUpperCase(Locale.ROOT)) != null);
+    }
+
     private GuiSettings loadGuiSettings(ConfigurationSection section) {
         if (section == null) {
             return GuiSettings.disabled();
@@ -453,8 +466,7 @@ public final class EzBoostConfig {
                     continue;
                 }
                 String typeName = Objects.toString(entry.get("type"), "");
-                  PotionEffectType type = Registry.EFFECT.get(NamespacedKey.minecraft(typeName.toLowerCase(Locale.ROOT)));
-                  if (type == null) type = PotionEffectType.getByName(typeName.toUpperCase(Locale.ROOT));
+                  PotionEffectType type = resolveEffect(typeName);
                 if (type != null) {
                     int amplifier = readInt(entry.get("amplifier"), 0);
                     amplifier = clamp(amplifier, limits.amplifierMin(), limits.amplifierMax());
@@ -529,6 +541,16 @@ public final class EzBoostConfig {
             }
         }
         return null;
+    }
+
+    private static PotionEffectType resolveEffect(String name) {
+        if (name == null || name.isBlank()) return null;
+        try {
+            PotionEffectType type = Registry.EFFECT.get(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT)));
+            return type != null ? type : PotionEffectType.getByName(name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private Material resolveMaterial(String name, Material fallback) {

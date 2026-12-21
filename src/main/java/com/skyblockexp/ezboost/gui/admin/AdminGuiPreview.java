@@ -61,7 +61,7 @@ public class AdminGuiPreview {
             if (!previewBoost.effects().isEmpty()) {
                 lore.add(Component.text("§7Effects:"));
                 for (BoostEffect effect : previewBoost.effects()) {
-                    String effectName = effect.type() != null ? formatEffectName(effect.type().key().value()) : "Custom";
+                    String effectName = effect.type() != null ? formatEffectName(effect.type().getKey().getKey()) : "Custom";
                     lore.add(Component.text("§8• §f" + effectName + " §6" + effect.amplifier()));
                 }
             }

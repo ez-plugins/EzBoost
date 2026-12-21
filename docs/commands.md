@@ -60,6 +60,17 @@ This document details all commands provided by EzBoost, including syntax, argume
 
 ## Admin Commands
 
+### `/ezboost doctor [player]`
+
+Requires `ezboost.admin`. Run from the console or in game to inspect loaded
+boost settings, effect names, limits and economy availability. Supply an
+online player to check their `ezboost.use` and per-boost permissions.
+Checks cover base boosts. World and region overrides need separate testing.
+After editing files, run `/ezboost reload` before running diagnostics.
+The command reports issues without changing configuration or permissions.
+
+See [boost recipes](boost-recipes.md) for vote, rank and event examples.
+
 ### `/ezboost create`
 
 - **Description**: Opens the admin GUI for creating and managing boosts. Allows administrators to define new boosts with effects, durations, cooldowns, and more.
