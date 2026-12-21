@@ -240,3 +240,13 @@ speed:
 ---
 
 For more details, see the full EzBoost documentation on [GitHub](https://github.com/ez-plugins/ezboost).
+## Update notifications
+
+In `settings.yml`, set `update-notify` to enable the Spigot version check.
+`notify-on-join` sends available updates to players with
+`ezboost.notify.update` (operators by default). `notify-in-console` enables
+console notifications. The check runs asynchronously on startup and reload.
+
+Customize `update-notification`, `update-link` and `update-link-hover` in
+`messages.yml`. The notification supports `%current_version%`,
+`%new_version%` and `%link%`.

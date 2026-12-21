@@ -19,8 +19,9 @@ class EzBoostPluginTest {
             assertNotNull(plugin.getCommand("boost").getExecutor());
             assertNotNull(plugin.getCommand("ezboost").getTabCompleter());
             assertTrue(new java.io.File(plugin.getDataFolder(), "gameplay.yml").isFile());
-            verify(updates.constructed().get(0)).checkForUpdates();
+            verify(updates.constructed().get(0)).configure(true, true, false);
             plugin.reloadPlugin();
+            verify(updates.constructed().get(0), times(2)).configure(true, true, false);
             MockBukkit.getMock().getPluginManager().disablePlugin(plugin);
             assertFalse(plugin.isEnabled());
         } finally {

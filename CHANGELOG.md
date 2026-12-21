@@ -14,6 +14,7 @@ Release tags use the `v` prefix (e.g. `v2.0.1`).
 
 ### Added
 
+- Configurable Spigot update notifications for permitted players.
 - View an online player's boost statistics with `/ezboost stats <player>`.
 - Configurable gameplay boosts for gathering, combat, utility and rewards.
 - Boost categories, daily token claims, token upgrades and server-wide events.
