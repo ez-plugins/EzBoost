@@ -130,6 +130,8 @@ jobs:
           modrinth-id: hxlosrDv
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           modrinth-featured: true
+          # Editing older versions needs more token access than uploading.
+          modrinth-unfeature-mode: none
           name: "EzBoost ${{ steps.meta.outputs.version }}"
           version: "${{ steps.meta.outputs.version }}"
           version-type: release
