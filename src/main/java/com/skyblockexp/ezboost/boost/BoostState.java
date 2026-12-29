@@ -8,6 +8,15 @@ public final class BoostState {
     private long endTimestamp;
     private final Map<String, Long> cooldowns = new HashMap<>();
 
+    /** A detached copy that is safe to hand to another thread. */
+    BoostState copy() {
+        BoostState copy = new BoostState();
+        copy.activeBoostKey = activeBoostKey;
+        copy.endTimestamp = endTimestamp;
+        copy.cooldowns.putAll(cooldowns);
+        return copy;
+    }
+
     public String activeBoostKey() {
         return activeBoostKey;
     }

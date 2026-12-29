@@ -31,6 +31,9 @@ import com.skyblockexp.ezboost.update.SpigotUpdateChecker;
 import com.github.ezframework.jaloquent.model.ModelRepository;
 import java.io.File;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -54,6 +57,7 @@ public class EzBoostPlugin extends JavaPlugin {
     private GameplayBoosts gameplay;
     private DailyClaims dailyClaims;
     private BoostLeaderboard boostLeaderboard;
+    private ExecutorService storageExecutor;
 
     @Override
     public void onEnable() {
@@ -92,6 +96,8 @@ public class EzBoostPlugin extends JavaPlugin {
         boostManager.reload(config, messages, economyService);
         economyService.setup(config.economySettings());
 
+        storageExecutor = Executors.newSingleThreadExecutor(task -> new Thread(task, "EzBoost-storage"));
+        boostManager.setStorageExecutor(storageExecutor);
         boostManager.loadStates();
 
         // Leaderboard (Jaloquent-backed — same backend as game state)
@@ -156,10 +162,25 @@ public class EzBoostPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (boostManager != null) {
+            boostManager.shutdown();
+            stopStorageThread();
             boostManager.saveStates();
         }
         HandlerList.unregisterAll(this);
         StartupLogger.logDisable(getLogger());
+    }
+
+    /** Waits for queued writes so the final save cannot be overwritten by an older one. */
+    private void stopStorageThread() {
+        if (storageExecutor == null) return;
+        storageExecutor.shutdown();
+        try {
+            if (!storageExecutor.awaitTermination(10, TimeUnit.SECONDS)) {
+                getLogger().warning("Timed out waiting for EzBoost data to save.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public void reloadPlugin() {

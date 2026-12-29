@@ -15,7 +15,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -26,6 +28,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import com.skyblockexp.ezboost.FoliaScheduler;
 
 import java.util.concurrent.ConcurrentMap;
@@ -51,6 +54,7 @@ public final class BoostManager {
         }
     }
     private static final String GLOBAL_COOLDOWN_KEY = "global";
+    private static final int DURATION_SLACK_TICKS = 40;
     private final JavaPlugin plugin;
     private EzBoostConfig config;
     private Messages messages;
@@ -62,6 +66,14 @@ public final class BoostManager {
     private final Map<UUID, FoliaScheduler.TaskHandle> expiryTasks = new ConcurrentHashMap<>();
     private final Map<UUID, FoliaScheduler.TaskHandle> actionbarTasks = new ConcurrentHashMap<>();
     private CurrencyFormatter currencyFormatter;
+    /** Runs storage writes. The plugin supplies a single background thread; the default runs inline. */
+    private Executor storageExecutor = Runnable::run;
+    /** Potion effects this manager applied, used to tell them apart from beacon and potion effects. */
+    private final Map<UUID, Map<PotionEffectType, AppliedEffect>> appliedEffects = new ConcurrentHashMap<>();
+    /** Players whose disable commands already ran because they quit. */
+    private final Set<UUID> commandsSuspended = ConcurrentHashMap.newKeySet();
+
+    private record AppliedEffect(int durationTicks, int appliedAtTick) {}
 
     // Custom effect registry
     private final ConcurrentMap<String, CustomBoostEffect> customEffects = new ConcurrentHashMap<>();
@@ -205,8 +217,30 @@ public final class BoostManager {
         }
     }
 
+    /** Saves every loaded player on the calling thread. Used on shutdown. */
     public void saveStates() {
         storage.save(states);
+    }
+
+    /** Sets where storage writes run. A single thread keeps them in order. */
+    public void setStorageExecutor(Executor storageExecutor) {
+        this.storageExecutor = Objects.requireNonNull(storageExecutor, "storageExecutor");
+    }
+
+    private void savePlayer(UUID uuid) {
+        BoostState state = states.get(uuid);
+        if (state == null) return;
+        BoostState snapshot = state.copy();
+        storageExecutor.execute(() -> storage.saveState(uuid, snapshot));
+    }
+
+    /** Runs disable commands for online players when the server or plugin shuts down. */
+    public void shutdown() {
+        // Folia cannot schedule commands once the plugin is disabling.
+        if (FoliaScheduler.FOLIA) return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            suspendCommands(player);
+        }
     }
 
     public void reload(EzBoostConfig config, Messages messages, EconomyService economyService) {
@@ -352,8 +386,7 @@ public final class BoostManager {
                 player.sendMessage(messages.message("boost-active"));
                 return false;
             }
-            boolean canReplace = config.settings().replaceActiveBoost() || config.settings().cooldownPerBoostType();
-            if (!canReplace) {
+            if (!config.settings().replaceActiveBoost()) {
                 player.sendMessage(messages.message("boost-active"));
                 return false;
             }
@@ -477,10 +510,13 @@ public final class BoostManager {
         if (source == ActivationSource.TOKEN) {
             player.sendMessage(messages.message("token-used", BoostTagResolvers.forBoost(effective, currencyFormatter)));
         }
+        savePlayer(player.getUniqueId());
         if (leaderboard != null) {
-            leaderboard.recordPurchase(player.getUniqueId(), player.getName());
+            BoostLeaderboard board = leaderboard;
+            UUID uuid = player.getUniqueId();
+            String name = player.getName();
+            storageExecutor.execute(() -> board.recordPurchase(uuid, name));
         }
-        saveStates();
         return true;
     }
 
@@ -518,8 +554,10 @@ public final class BoostManager {
         state.setActiveBoost(boost.key(), now + duration);
         scheduleExpiry(player, boost, now + duration);
         scheduleActionbar(player, boost);
-        saveStates();
-        player.sendMessage("§aBoost extended.");
+        savePlayer(player.getUniqueId());
+        String extended = messages.plain("boost-extended");
+        player.sendMessage(extended == null || extended.isBlank() ? "§aBoost extended."
+                : messages.message("boost-extended", BoostTagResolvers.forBoost(boost, currencyFormatter)));
         return true;
     }
 
@@ -537,8 +575,10 @@ public final class BoostManager {
         BoostDefinition definition = config.getEffectiveBoost(state.activeBoostKey(), player.getWorld().getName(), region);
         long now = System.currentTimeMillis();
         if (definition == null || state.endTimestamp() <= now) {
+            // Potion effects pause while offline, so one can outlive the boost.
+            if (definition != null) removePotionEffects(player, definition);
             state.clearActiveBoost();
-            saveStates();
+            savePlayer(player.getUniqueId());
             return;
         }
         if (!config.settings().reapplyOnJoin()) {
@@ -549,6 +589,8 @@ public final class BoostManager {
         if (startEvent.isCancelled()) {
             return;
         }
+        // Drop the copy saved with the player, which still has its pre-logout duration.
+        removePotionEffects(player, definition);
         applyBoost(player, definition, (int) Math.max(1, (state.endTimestamp() - now) / 1000L));
         runEnableCommands(player, definition);
         scheduleExpiry(player, definition, state.endTimestamp());
@@ -557,6 +599,8 @@ public final class BoostManager {
 
     public void handleQuit(Player player) {
         if (gameplay != null) gameplay.suspend(player);
+        suspendCommands(player);
+        appliedEffects.remove(player.getUniqueId());
         cancelExpiryTask(player.getUniqueId());
         cancelActionbarTask(player.getUniqueId());
     }
@@ -575,7 +619,7 @@ public final class BoostManager {
         Bukkit.getPluginManager().callEvent(endEvent);
         if (!endEvent.isCancelled()) {
             clearActiveBoost(player, state, true);
-            saveStates();
+            savePlayer(player.getUniqueId());
         }
     }
 
@@ -609,7 +653,7 @@ public final class BoostManager {
             player.addPotionEffect(new PotionEffect(org.bukkit.potion.PotionEffectType.REGENERATION,
                     gameplay.settings().phoenixSeconds() * 20, 1));
         }
-        saveStates();
+        savePlayer(player.getUniqueId());
         return true;
     }
 
@@ -625,7 +669,7 @@ public final class BoostManager {
             Bukkit.getPluginManager().callEvent(endEvent);
             if (!endEvent.isCancelled()) {
                 clearActiveBoost(player, state, true);
-                saveStates();
+                savePlayer(player.getUniqueId());
             }
         }
     }
@@ -639,6 +683,8 @@ public final class BoostManager {
             if (effect.type() != null) {
                 PotionEffect potionEffect = new PotionEffect(effect.type(), durationSeconds * 20, effect.amplifier(), false, true, true);
                 player.addPotionEffect(potionEffect);
+                appliedEffects.computeIfAbsent(player.getUniqueId(), id -> new ConcurrentHashMap<>())
+                        .put(effect.type(), new AppliedEffect(durationSeconds * 20, player.getTicksLived()));
             } else {
                 // Custom effect: look up by name
                 CustomBoostEffect custom = customEffects.get(effect.customName().toLowerCase(Locale.ROOT));
@@ -668,17 +714,18 @@ public final class BoostManager {
                 pluginManager.callEvent(endEvent);
             }
             if (!endEvent.isCancelled()) {
+                removePotionEffects(player, boost);
                 for (BoostEffect effect : boost.effects()) {
-                    if (effect.type() != null) {
-                        player.removePotionEffect(effect.type());
-                    } else {
+                    if (effect.type() == null) {
                         CustomBoostEffect custom = customEffects.get(effect.customName().toLowerCase(Locale.ROOT));
                         if (custom != null) {
                             custom.remove(player);
                         }
                     }
                 }
-                runDisableCommands(player, boost);
+                if (!commandsSuspended.remove(player.getUniqueId())) {
+                    runDisableCommands(player, boost);
+                }
                 if (!silent && config.settings().sendExpiredMessage()) {
                     player.sendMessage(messages.message("boost-expired", BoostTagResolvers.forBoost(boost, currencyFormatter)));
                 }
@@ -687,6 +734,47 @@ public final class BoostManager {
         state.clearActiveBoost();
         cancelExpiryTask(player.getUniqueId());
         cancelActionbarTask(player.getUniqueId());
+    }
+
+    /**
+     * Removes the boost's potion effects, leaving any that came from somewhere else:
+     * a different strength, a beacon (ambient), or longer than what the boost applied.
+     */
+    private void removePotionEffects(Player player, BoostDefinition boost) {
+        Map<PotionEffectType, AppliedEffect> applied = appliedEffects.get(player.getUniqueId());
+        for (BoostEffect effect : boost.effects()) {
+            if (effect.type() == null) continue;
+            PotionEffect current = player.getPotionEffect(effect.type());
+            AppliedEffect record = applied == null ? null : applied.remove(effect.type());
+            if (current == null || current.isAmbient() || current.getAmplifier() != effect.amplifier()) continue;
+            // Without a record (after a restart or relog), allow up to the longest boost duration.
+            long expected = record == null ? longestDurationTicks(boost)
+                    : record.durationTicks() - Math.max(0, player.getTicksLived() - record.appliedAtTick());
+            if (current.getDuration() < 0 || current.getDuration() > Math.max(0L, expected) + DURATION_SLACK_TICKS) {
+                continue;
+            }
+            player.removePotionEffect(effect.type());
+        }
+    }
+
+    private long longestDurationTicks(BoostDefinition boost) {
+        int seconds = boost.durationSeconds();
+        if (gameplay != null && gameplay.settings().extendTokens()) {
+            seconds = Math.max(seconds, gameplay.settings().maxRemaining());
+        }
+        return seconds * 20L;
+    }
+
+    private void suspendCommands(Player player) {
+        BoostState state = states.get(player.getUniqueId());
+        if (state == null || state.activeBoostKey() == null || commandsSuspended.contains(player.getUniqueId())) {
+            return;
+        }
+        String region = WorldGuardHelper.getHighestPriorityRegion(player);
+        BoostDefinition boost = config.getEffectiveBoost(state.activeBoostKey(), player.getWorld().getName(), region);
+        if (boost == null) return;
+        commandsSuspended.add(player.getUniqueId());
+        runDisableCommands(player, boost);
     }
 
     private void scheduleExpiry(Player player, BoostDefinition boost, long endTimestamp) {
@@ -702,7 +790,7 @@ public final class BoostManager {
             }
             if (state.endTimestamp() != endTimestamp) return;
             clearActiveBoost(player, state, false);
-            saveStates();
+            savePlayer(player.getUniqueId());
         }, delayTicks);
         expiryTasks.put(player.getUniqueId(), task);
     }
@@ -804,6 +892,7 @@ public final class BoostManager {
     }
 
     private void runEnableCommands(Player player, BoostDefinition boost) {
+        commandsSuspended.remove(player.getUniqueId());
         runCommands(player, boost, boost.commands().enable());
         runCommands(player, boost, boost.commands().toggle());
     }

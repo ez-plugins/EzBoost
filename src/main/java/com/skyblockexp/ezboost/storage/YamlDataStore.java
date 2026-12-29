@@ -42,7 +42,7 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
         reload();
     }
 
-    public void reload() {
+    public synchronized void reload() {
         if (file.exists()) {
             yaml = YamlConfiguration.loadConfiguration(file);
         } else {
@@ -51,7 +51,7 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
     }
 
     @Override
-    public void save(String path, Map<String, Object> data) {
+    public synchronized void save(String path, Map<String, Object> data) {
         for (Map.Entry<String, Object> entry : data.entrySet()) {
             yaml.set(path + "." + entry.getKey(), entry.getValue());
         }
@@ -59,7 +59,7 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
     }
 
     @Override
-    public Optional<Map<String, Object>> load(String path) {
+    public synchronized Optional<Map<String, Object>> load(String path) {
         ConfigurationSection section = yaml.getConfigurationSection(path);
         if (section == null) {
             return Optional.empty();
@@ -72,13 +72,13 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
     }
 
     @Override
-    public void delete(String path) {
+    public synchronized void delete(String path) {
         yaml.set(path, null);
         persist();
     }
 
     @Override
-    public boolean exists(String path) {
+    public synchronized boolean exists(String path) {
         return yaml.isConfigurationSection(path) || yaml.contains(path);
     }
 
@@ -93,7 +93,7 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
      * which calls {@code find(id)} for each, reconstructing the model from storage.
      */
     @Override
-    public List<String> query(Query query) {
+    public synchronized List<String> query(Query query) {
         // Each top-level key is a storage path of the form "prefix/id".
         record Entry(String id, Map<String, Object> data) {}
         List<Entry> candidates = new ArrayList<>();

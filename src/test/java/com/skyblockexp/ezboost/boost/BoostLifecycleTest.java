@@ -5,6 +5,7 @@ import com.skyblockexp.ezboost.config.Messages;
 import com.skyblockexp.ezboost.economy.EconomyService;
 import com.skyblockexp.ezboost.event.BoostStartEvent;
 import com.skyblockexp.ezboost.storage.EzBoostRepository;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -12,6 +13,7 @@ import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,7 +73,7 @@ class BoostLifecycleTest {
         assertEquals("speed", manager.getActiveBoostKey(player));
         assertTrue(manager.getCooldownRemaining(player, "speed") > 0);
         assertFalse(manager.activate(player, "speed", BoostManager.ActivationSource.TOKEN));
-        verify(repository, times(1)).save(anyMap());
+        verify(repository, times(1)).saveState(eq(player.getUniqueId()), any());
         manager.handleQuit(player);
     }
 
@@ -93,7 +95,7 @@ class BoostLifecycleTest {
         when(config.worldSettings()).thenReturn(new EzBoostConfig.WorldSettings(List.of("other"), List.of()));
         assertFalse(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
         assertFalse(player.hasPotionEffect(PotionEffectType.SPEED));
-        verify(repository, never()).save(anyMap());
+        verify(repository, never()).saveState(any(), any());
     }
 
     @Test
@@ -149,6 +151,7 @@ class BoostLifecycleTest {
 
     @Test
     void failedReplacementKeepsExistingBoost() {
+        when(config.settings()).thenReturn(new EzBoostConfig.Settings(true, true, false, true, true, true, false));
         assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
         when(config.getEffectiveBoost("paid", player.getWorld().getName(), null))
                 .thenReturn(boost("paid", true, null, 20));
@@ -157,6 +160,67 @@ class BoostLifecycleTest {
         assertTrue(manager.isActive(player, "speed"));
         assertTrue(player.hasPotionEffect(PotionEffectType.SPEED));
         manager.handleQuit(player);
+    }
+
+    @Test
+    void replacementIsRefusedWhenDisabledEvenWithPerBoostCooldowns() {
+        when(config.getEffectiveBoost("other", player.getWorld().getName(), null))
+                .thenReturn(boost("other", true, null, 0));
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        assertFalse(manager.activate(player, "other", BoostManager.ActivationSource.COMMAND));
+        assertEquals("speed", manager.getActiveBoostKey(player));
+        manager.handleQuit(player);
+    }
+
+    @Test
+    void storageWritesAreQueuedWithASnapshot() {
+        List<Runnable> queued = new ArrayList<>();
+        manager.setStorageExecutor(queued::add);
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        verify(repository, never()).saveState(any(), any());
+        manager.handleDeath(player);
+        queued.get(0).run();
+        var saved = org.mockito.ArgumentCaptor.forClass(BoostState.class);
+        verify(repository).saveState(eq(player.getUniqueId()), saved.capture());
+        assertEquals("speed", saved.getValue().activeBoostKey());
+    }
+
+    @Test
+    void endingABoostKeepsEffectsFromOtherSources() {
+        for (PotionEffect other : List.of(
+                new PotionEffect(PotionEffectType.SPEED, 200, 0, true, true),
+                new PotionEffect(PotionEffectType.SPEED, 200, 1),
+                new PotionEffect(PotionEffectType.SPEED, 9600, 0))) {
+            var target = server.addPlayer();
+            when(config.getEffectiveBoost("speed", target.getWorld().getName(), null)).thenReturn(speed);
+            assertTrue(manager.activate(target, "speed", BoostManager.ActivationSource.COMMAND));
+            target.removePotionEffect(PotionEffectType.SPEED);
+            target.addPotionEffect(other);
+            manager.handleDeath(target);
+            assertTrue(target.hasPotionEffect(PotionEffectType.SPEED), other.toString());
+        }
+    }
+
+    @Test
+    void rejoinReplacesTheSavedEffectAndRebalancesCommands() {
+        List<String> ran = new ArrayList<>();
+        server.getCommandMap().register("test", new org.bukkit.command.Command("mark") {
+            @Override
+            public boolean execute(org.bukkit.command.CommandSender sender, String label, String[] args) {
+                ran.add(args[0]);
+                return true;
+            }
+        });
+        var withCommands = new BoostDefinition("speed", "speed", Material.SUGAR, speed.effects(),
+                new BoostCommands(List.of("mark on"), List.of("mark off"), List.of()), 60, 0, 0, null, true);
+        when(config.getEffectiveBoost("speed", player.getWorld().getName(), null)).thenReturn(withCommands);
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        manager.handleQuit(player);
+        manager.handleJoin(player);
+        assertEquals(List.of("on", "off", "on"), ran);
+        manager.handleDeath(player);
+        assertEquals(List.of("on", "off", "on", "off"), ran);
+        assertFalse(player.hasPotionEffect(PotionEffectType.SPEED));
     }
 
     @Test
@@ -222,7 +286,7 @@ class BoostLifecycleTest {
         manager.autoActivate(player);
         assertEquals("speed", manager.getActiveBoostKey(player));
         manager.autoActivate(player);
-        verify(repository, times(1)).save(anyMap());
+        verify(repository, times(1)).saveState(eq(player.getUniqueId()), any());
         manager.handleQuit(player);
     }
 
