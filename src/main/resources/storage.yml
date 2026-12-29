@@ -10,8 +10,8 @@
 #   postgresql  - PostgreSQL 12+
 #   h2          - H2 embedded database (primarily for testing)
 #
-# For MySQL, MariaDB and PostgreSQL the JDBC driver JAR must be present on the server
-# classpath (e.g. drop the driver JAR into the server root or /lib folder).
+# The SQLite, MySQL, MariaDB and PostgreSQL drivers are included in the plugin jar.
+# The H2 driver is not.
 
 storage:
   backend: yaml

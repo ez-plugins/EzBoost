@@ -1,5 +1,5 @@
 [![CI](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml/badge.svg)](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml)
-[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.3.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
+[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.4.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
 [![Coverage](https://img.shields.io/codecov/c/github/ez-plugins/ezboost)](https://codecov.io/github/ez-plugins/ezboost)
 [![Docs](https://img.shields.io/badge/Docs-GitHub_Pages-blue?logo=github)](https://ez-plugins.github.io/EzBoost)
 [![Platform](https://img.shields.io/badge/Platform-Spigot%20%7C%20Paper%20%7C%20Bukkit%20%7C%20Folia-blue)](#)
@@ -76,6 +76,12 @@ settings and optionally an online player's permissions.
 | `/boost` | Open the boost GUI | `ezboost.use` |
 | `/boost <key>` | Activate a boost directly | `ezboost.use` + boost node |
 | `/boosttop` | View the top boost buyers leaderboard | `ezboost.top` |
+| `/boost categories` | Browse boosts by category | `ezboost.use` |
+| `/boost daily` | Claim a daily boost token | `ezboost.daily` |
+| `/boost upgrade <source>` | Exchange tokens for a better one | `ezboost.upgrade` |
+| `/ezboost stats [player]` | View boost stats | `ezboost.stats` |
+| `/ezboost doctor [player]` | Check settings and permissions | `ezboost.admin` |
+| `/ezboost event <start\|status\|stop>` | Run a server-wide multiplier | `ezboost.admin` |
 | `/ezboost create` | Open the admin GUI | `ezboost.admin` |
 | `/ezboost reload` | Reload all configuration | `ezboost.reload` |
 | `/ezboost give <player> <key> [amount]` | Give boost tokens to a player | `ezboost.give` |
@@ -94,7 +100,12 @@ settings and optionally an online player's permissions.
 | `ezboost.reload` | Reload configuration | `op` |
 | `ezboost.give` | Give boost tokens | `op` |
 | `ezboost.cooldown.bypass` | Skip cooldown checks | `op` |
-| `ezboost.boost.<key>` | Activate a specific boost | `true` |
+| `ezboost.stats` | View your own boost stats | `true` |
+| `ezboost.daily` | Claim a daily boost token | `true` |
+| `ezboost.upgrade` | Upgrade boost tokens | `true` |
+| `ezboost.boost.<key>` | Activate a specific boost | `op` |
+
+Grant `ezboost.boost.<key>` (or each boost you want to offer) to your player group.
 
 → Full reference: [Permissions](https://ez-plugins.github.io/EzBoost/permissions)
 
@@ -179,7 +190,7 @@ effect types, and listening to lifecycle events (`BoostStartEvent`, `BoostEndEve
 <dependency>
   <groupId>com.github.ez-plugins</groupId>
   <artifactId>EzBoost</artifactId>
-  <version>2.3.0</version>
+  <version>v2.4.0</version>
 </dependency>
 ```
 

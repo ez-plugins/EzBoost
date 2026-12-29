@@ -50,7 +50,7 @@
 [*]Edit [icode]plugins/EzBoost/boosts.yml[/icode], [icode]gui.yml[/icode], and related config files to configure boosts, cooldowns, costs, and GUI slots.
 [*]Use [icode]/boost[/icode] to open the GUI, or [icode]/boost <boostKey>[/icode] for direct activation.
 [*]Use [icode]/ezboost give <player> <boostKey> [amount][/icode] to give boost tokens. Players redeem tokens by right-clicking them.
-[*]Grant permissions like [icode]ezboost.boost.speed[/icode] to control access per boost.
+[*]Grant permissions like [icode]ezboost.boost.speed[/icode] to your players. Only operators have them by default.
 [/LIST]
 
 [B]Commands & Permissions[/B]
@@ -59,6 +59,8 @@
 [tr][td]/boost[/td][td]Open the boosts GUI or show usage.[/td][td]ezboost.use[/td][/tr]
 [tr][td]/boost <boostKey>[/td][td]Activate a specific boost directly.[/td][td]ezboost.use + boost permission[/td][/tr]
 [tr][td]/boosttop[/td][td]View the top boost buyers leaderboard.[/td][td]ezboost.top[/td][/tr]
+[tr][td]/boost daily[/td][td]Claim a daily boost token.[/td][td]ezboost.daily[/td][/tr]
+[tr][td]/ezboost event <start|status|stop>[/td][td]Run a server-wide multiplier.[/td][td]ezboost.admin[/td][/tr]
 [tr][td]/ezboost create[/td][td]Open the admin GUI to create boosts.[/td][td]ezboost.admin[/td][/tr]
 [tr][td]/ezboost reload[/td][td]Reload configuration and messages.[/td][td]ezboost.reload[/td][/tr]
 [tr][td]/ezboost give <player> <boostKey> [amount][/td][td]Give boost token items. Players redeem by right-clicking.[/td][td]ezboost.give[/td][/tr]
@@ -71,7 +73,7 @@ For detailed command and permission documentation, see [URL='https://ez-plugins.
 [B]Requirements[/B]
 [table]
 [tr][th]Requirement[/th][th]Notes[/th][/tr]
-[tr][td]Java 17+[/td][td]Required by the plugin.[/td][/tr]
+[tr][td]Java 21+[/td][td]Use the Java version your server requires.[/td][/tr]
 [tr][td]Spigot / Paper / Bukkit / Folia 1.21+[/td][td]Broad server compatibility. WorldGuard and Vault are optional.[/td][/tr]
 [tr][td]Vault (optional)[/td][td]Required only if you enable economy costs in [icode]economy.enabled[/icode].[/td][/tr]
 [/table]

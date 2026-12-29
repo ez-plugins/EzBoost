@@ -143,6 +143,6 @@ public void onEnable() {
 
 ## Notes
 
-- Register your implementation with `EzBoostAPI.registerCustomEffect()` (see example above).
-- The effect type returned by `getType()` must be unique across all registered effects.
+- Register your implementation with `EzBoostAPI.registerCustomBoostEffect()` (see example above).
+- The name returned by `getName()` must be unique across all registered effects.
 - See also: [EzBoostAPI](../EzBoostAPI.md)

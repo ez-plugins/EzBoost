@@ -25,20 +25,20 @@ EzBoost exposes a professional, extensible API for plugin developers and advance
 
 ## Configuring Custom Effects in YAML
 
-To use a custom effect in your boost configuration, reference its unique type string (as returned by `getType()`) in your `boosts.yml`:
+To use a custom effect in your boost configuration, reference its unique type string (as returned by `getName()`) in your `boosts.yml`:
 
 ```yaml
 boosts:
    my_custom_boost:
       name: "My Custom Boost"
       effects:
-         - type: mycustom   # This must match your CustomBoostEffect#getType()
+         - type: mycustom   # This must match your CustomBoostEffect#getName()
             # ... any additional effect parameters your effect supports
       duration: 120
       # ... other boost options
 ```
 
-Make sure your plugin registers the custom effect with `EzBoostAPI.registerCustomEffect(...)` before any boosts are loaded or activated.
+Make sure your plugin registers the custom effect with `EzBoostAPI.registerCustomBoostEffect(...)` before any boosts are loaded or activated.
 
 ### 1. Add EzBoost to your project
 
@@ -55,22 +55,23 @@ You can use JitPack to include the latest version directly from GitHub:
 <dependency>
    <groupId>com.github.ez-plugins</groupId>
    <artifactId>EzBoost</artifactId>
-   <version>2.1.0</version> <!-- use the latest release tag -->
+   <version>v2.4.0</version> <!-- use the latest release tag -->
 </dependency>
 ```
 
 ### 2. Register your custom effect
 
 ```java
-EzBoostAPI.registerCustomEffect(new MyCustomEffect());
+EzBoostAPI.registerCustomBoostEffect(new MyCustomEffect());
 ```
 
 ### 3. Query or manage player boosts
 
 ```java
-if (EzBoostAPI.isBoostActive(player)) {
-   BoostDefinition boost = EzBoostAPI.getActiveBoost(player);
-   // ...
+BoostManager boosts = EzBoostAPI.getBoostManager();
+String key = boosts.getActiveBoostKey(player); // null when no boost is active
+if (key != null) {
+   long seconds = boosts.getActiveBoostTimeRemaining(player);
 }
 ```
 
@@ -78,7 +79,7 @@ if (EzBoostAPI.isBoostActive(player)) {
 
 - Listen for boost lifecycle events ([see events documentation](../events.md)).
 - Implement and register new effect types for custom behavior.
-- Use the API to create, clear, or modify boosts programmatically.
+- Use `BoostManager` to add boost definitions and activate boosts.
 
 ## Reference
 

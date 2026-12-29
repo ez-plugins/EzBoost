@@ -44,13 +44,17 @@ public class BoostEndEvent extends Event implements Cancellable {
 ```java
 @EventHandler
 public void onBoostEnd(BoostEndEvent event) {
-    if (event.getBoostDefinition().isPermanent()) {
-        event.setCancelled(true); // Prevent permanent boosts from ending
+    if (event.getBoostKey().equals("guardian")) {
+        event.setCancelled(true); // Keep this boost's effects in place
     }
 }
 ```
 
 ## Notes
 
-- Fired in all scenarios where a boost may end (expiry, death, region/world change, forced removal, etc.).
-- Always provides the full `BoostDefinition` for advanced integrations.
+- Fired on expiry, replacement, revive, death (when `keep-boost-on-death` is
+  `false`) and when a reload disables the active boost. It can fire twice for one
+  death or reload, so keep handlers safe to repeat.
+- The definition can be `null` if a reload removed the boost.
+- Cancelling an expiry keeps the effects and skips disable commands, but EzBoost
+  no longer tracks the boost as active.

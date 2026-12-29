@@ -28,6 +28,7 @@ This document provides a complete reference for all configuration files and opti
 - [messages.yml](#messagesyml)
 - [gui.yml](#guiyml)
 - [boosts.yml](#boostsyml)
+- [storage.yml and gameplay.yml](#storageyml-and-gameplayyml)
 
 ---
 
@@ -37,12 +38,13 @@ Controls general plugin behavior.
 
 ```yaml
 settings:
-  replace-active-boost: false   # Replace active boost if a new one is activated
+  replace-active-boost: false   # false: a different boost cannot start while one is active
   refund-on-fail: true         # Refund cost if boost activation fails
   keep-boost-on-death: true    # Keep boost effects after player death
   reapply-on-join: true        # Reapply active boosts when player rejoins
   send-expired-message: true   # Notify player when boost expires
   cooldown-per-boost-type: true # Separate cooldowns for each boost type
+  cooldown-per-effect: false   # Track cooldowns per effect instead
 ```
 
 The plugin now supports optional per-effect cooldowns. When enabled, each effect (including custom effects) can define its own cooldown duration. To enable per-effect cooldown tracking, set:
@@ -113,6 +115,8 @@ boost-active: "<yellow>You already have that boost active.</yellow>"
 boost-replaced: "<yellow>Your active boost was replaced.</yellow>"
 boost-activated: "<green>Boost activated: <white><boost></white>.</green>"
 boost-expired: "<gray>Your boost <white><boost></white> has expired.</gray>"
+boost-expiring: "<yellow>Your boost expires in <white><time>s</white>.</yellow>"
+boost-extended: "<green>Boost extended: <white><boost></white>.</green>"
 boost-cooldown: "<red>That boost is on cooldown for <white><time></white> seconds.</red>"
 boost-effect-cooldown: "<red>The effect <white><effect></white> is on cooldown for <white><time></white> seconds.</red>"
 insufficient-funds: "<red>You need <white><cost_compact></white> to activate this boost.</red>"
@@ -149,7 +153,11 @@ The following tags are automatically injected for messages that are sent in the 
 | `<effect>` | Effect name | `boost-effect-cooldown` |
 
 **Boost-context messages** (those that receive boost tags automatically):
-`boost-activated`, `boost-expired`, `boost-cooldown`, `boost-effect-cooldown`, `insufficient-funds`, `cost-charged`, `token-used`
+`boost-activated`, `boost-expired`, `boost-cooldown`, `boost-effect-cooldown`, `insufficient-funds`, `cost-charged`, `token-used`, `boost-extended`
+
+The file also holds the leaderboard (`top-*`), stats (`stats-*`), `about` and
+update messages. Existing files are not overwritten on upgrade, so copy new keys
+from the packaged defaults if you want to change them.
 
 Messages without boost context (`no-permission`, `boost-active`, `boost-replaced`, `boost-not-found`, etc.) do not have a single boost in scope and only support the generic tags listed in their own comments.
 
@@ -236,6 +244,17 @@ speed:
   permission: "ezboost.boost.speed"
   enabled: true
 ```
+
+---
+
+## storage.yml and gameplay.yml
+
+`storage.yml` selects where player data is kept: `yaml` (default), `sqlite`,
+`mysql`, `mariadb` or `postgresql`. The drivers are included in the jar. Writes
+run on a background thread.
+
+`gameplay.yml` sets multiplier limits, categories, daily tokens, token upgrades
+and server events. See [gameplay boosts](gameplay.md).
 
 ---
 
