@@ -40,6 +40,7 @@ class StorageRoundTripFeatureTest {
             assertEquals(expiry + 60_000L, loaded.cooldownEnd("speed"), backend);
             BoostLeaderboard restored = new BoostLeaderboard(reopened.leaderboardRepo(), logger);
             assertEquals(2, restored.getPurchases(alice), backend);
+            assertEquals(0, restored.getPurchases(UUID.randomUUID()), backend);
             assertEquals(1, restored.getRank(alice), backend);
             assertEquals(2, restored.getRank(bob), backend);
             assertEquals("Alice", restored.getTopBuyers(1).get(0).getPlayerName(), backend);

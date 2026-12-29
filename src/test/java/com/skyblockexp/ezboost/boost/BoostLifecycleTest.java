@@ -189,8 +189,8 @@ class BoostLifecycleTest {
     void endingABoostKeepsEffectsFromOtherSources() {
         for (PotionEffect other : List.of(
                 new PotionEffect(PotionEffectType.SPEED, 200, 0, true, true),
-                new PotionEffect(PotionEffectType.SPEED, 200, 1),
-                new PotionEffect(PotionEffectType.SPEED, 9600, 0))) {
+                new PotionEffect(PotionEffectType.SPEED, 200, 1, false, true),
+                new PotionEffect(PotionEffectType.SPEED, 9600, 0, false, true))) {
             var target = server.addPlayer();
             when(config.getEffectiveBoost("speed", target.getWorld().getName(), null)).thenReturn(speed);
             assertTrue(manager.activate(target, "speed", BoostManager.ActivationSource.COMMAND));
@@ -203,6 +203,91 @@ class BoostLifecycleTest {
 
     @Test
     void rejoinReplacesTheSavedEffectAndRebalancesCommands() {
+        List<String> ran = recordCommands();
+        useCommandBoost();
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        manager.handleQuit(player);
+        manager.handleJoin(player);
+        assertEquals(List.of("on", "off", "on"), ran);
+        manager.handleDeath(player);
+        assertEquals(List.of("on", "off", "on", "off"), ran);
+        assertFalse(player.hasPotionEffect(PotionEffectType.SPEED));
+    }
+
+    @Test
+    void activationRecordsThePurchaseOnTheLeaderboard() {
+        var leaderboard = mock(com.skyblockexp.ezboost.storage.BoostLeaderboard.class);
+        manager.setLeaderboard(leaderboard);
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        verify(leaderboard).recordPurchase(player.getUniqueId(), player.getName());
+        manager.handleQuit(player);
+    }
+
+    @Test
+    void shutdownRunsDisableCommandsOnceForOnlinePlayers() {
+        List<String> ran = recordCommands();
+        useCommandBoost();
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        manager.shutdown();
+        manager.handleQuit(player);
+        assertEquals(List.of("on", "off"), ran);
+    }
+
+    @Test
+    void joiningAfterExpiryRemovesTheEffectSavedWithThePlayer() {
+        BoostState state = new BoostState();
+        state.setActiveBoost("speed", System.currentTimeMillis() - 1_000);
+        when(repository.load()).thenReturn(Map.of(player.getUniqueId(), state));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 600, 0, false, true));
+        manager.loadStates();
+        assertFalse(player.hasPotionEffect(PotionEffectType.SPEED));
+        verify(repository).saveState(eq(player.getUniqueId()), any());
+    }
+
+    @Test
+    void rejoinRemovesAnEffectExtendedByTokensBeyondTheBoostDuration() {
+        var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        yaml.set("max-remaining-seconds", 600);
+        yaml.set("extend-tokens", true);
+        manager.setGameplay(new com.skyblockexp.ezboost.gameplay.GameplayBoosts(plugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(yaml)));
+        BoostState state = new BoostState();
+        state.setActiveBoost("speed", System.currentTimeMillis() + 30_000);
+        when(repository.load()).thenReturn(Map.of(player.getUniqueId(), state));
+        // Saved with the player: longer than the 60 second boost, within the token cap.
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 6000, 0, false, true));
+        manager.loadStates();
+        assertTrue(player.getPotionEffect(PotionEffectType.SPEED).getDuration() <= 600);
+        manager.handleQuit(player);
+    }
+
+    @Test
+    void reviveSavesTheClearedState() {
+        when(config.getEffectiveBoost("speed", player.getWorld().getName(), null)).thenReturn(
+                new BoostDefinition("speed", "speed", Material.SUGAR, speed.effects(),
+                        new BoostCommands(List.of(), List.of(), List.of()), 60, 0, 0, null, true, true, 4.0));
+        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        assertTrue(manager.consumeReviveIfLethal(player, 100));
+        verify(repository, times(2)).saveState(eq(player.getUniqueId()), any());
+    }
+
+    @Test
+    void tokenExtensionUsesTheConfiguredMessage() {
+        Messages messages = mock(Messages.class);
+        when(messages.message(anyString(), any(TagResolver[].class))).thenReturn("");
+        when(messages.plain(eq("boost-extended"), any(TagResolver[].class))).thenReturn("custom");
+        when(messages.message(eq("boost-extended"), any(TagResolver[].class))).thenReturn("custom");
+        var configured = new BoostManager(plugin, config, messages, economy, repository);
+        configured.setGameplay(new com.skyblockexp.ezboost.gameplay.GameplayBoosts(plugin,
+                com.skyblockexp.ezboost.gameplay.GameplaySettings.read(
+                        new org.bukkit.configuration.file.YamlConfiguration())));
+        assertTrue(configured.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
+        assertTrue(configured.activate(player, "speed", BoostManager.ActivationSource.TOKEN));
+        verify(messages).message(eq("boost-extended"), any(TagResolver[].class));
+        configured.handleQuit(player);
+    }
+
+    private List<String> recordCommands() {
         List<String> ran = new ArrayList<>();
         server.getCommandMap().register("test", new org.bukkit.command.Command("mark") {
             @Override
@@ -211,16 +296,13 @@ class BoostLifecycleTest {
                 return true;
             }
         });
+        return ran;
+    }
+
+    private void useCommandBoost() {
         var withCommands = new BoostDefinition("speed", "speed", Material.SUGAR, speed.effects(),
                 new BoostCommands(List.of("mark on"), List.of("mark off"), List.of()), 60, 0, 0, null, true);
         when(config.getEffectiveBoost("speed", player.getWorld().getName(), null)).thenReturn(withCommands);
-        assertTrue(manager.activate(player, "speed", BoostManager.ActivationSource.COMMAND));
-        manager.handleQuit(player);
-        manager.handleJoin(player);
-        assertEquals(List.of("on", "off", "on"), ran);
-        manager.handleDeath(player);
-        assertEquals(List.of("on", "off", "on", "off"), ran);
-        assertFalse(player.hasPotionEffect(PotionEffectType.SPEED));
     }
 
     @Test

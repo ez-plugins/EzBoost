@@ -29,7 +29,7 @@ one boost to another while one is active. Set `replace-active-boost: true` in
 
 - `replace-active-boost: false` is now respected when `cooldown-per-boost-type` is `true` (the default). Set `replace-active-boost: true` to keep the previous behaviour.
 - Ending a boost no longer removes a beacon, potion or other effect of the same type with a different strength or longer duration.
-- A boost effect no longer outlasts its boost after a player reconnects.
+- A boost effect no longer outlasts its boost after a player reconnects to a server that stayed up.
 
 ### Documentation
 
