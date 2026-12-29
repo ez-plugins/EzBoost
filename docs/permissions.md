@@ -31,7 +31,13 @@ EzBoost uses a hierarchical permission system to control access to different fea
 | `ezboost.reload` | Allows reloading the plugin configuration | OPs | `/ezboost reload` |
 | `ezboost.give` | Allows giving boost tokens to players | OPs | `/ezboost give player speed` |
 | `ezboost.cooldown.bypass` | Bypasses boost cooldowns | OPs | Activate boosts without waiting |
-| `ezboost.boost.<key>` | Per-boost permission for specific boosts | Players | `ezboost.boost.speed`, `ezboost.boost.jump` |
+| `ezboost.stats` | View your own boost stats | Players | `/ezboost stats` |
+| `ezboost.stats.others` | View another player's stats (`check.booster` is an alias) | OPs | `/ezboost stats Steve` |
+| `ezboost.daily` | Claim a daily token | Players | `/boost daily` |
+| `ezboost.upgrade` | Upgrade tokens | Players | `/boost upgrade speed` |
+| `ezboost.event.receive` | Receive server event bonuses | Players | `/ezboost event` |
+| `ezboost.notify.update` | Receive update notifications | OPs | On join |
+| `ezboost.boost.<key>` | Per-boost permission for specific boosts | OPs | `ezboost.boost.speed`, `ezboost.boost.jump` |
 
 ## Detailed Descriptions
 
@@ -74,7 +80,7 @@ EzBoost uses a hierarchical permission system to control access to different fea
 
 - **Purpose**: Controls access to individual boosts
 - **Required for**: Activating specific boosts
-- **Default**: All players
+- **Default**: OPs. These nodes are not declared by the plugin, so grant them to your player group
 - **Examples**:
   - `ezboost.boost.speed` - Access to speed boost
   - `ezboost.boost.jump` - Access to jump boost

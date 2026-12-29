@@ -9,7 +9,7 @@ permalink: /
 # EzBoost
 
 [![CI](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml/badge.svg)](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml)
-[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.3.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
+[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.4.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
 [![Coverage](https://img.shields.io/codecov/c/github/ez-plugins/ezboost)](https://codecov.io/github/ez-plugins/ezboost)
 
 **EzBoost** is a modern, production-ready Minecraft plugin for Spigot, Paper, and Bukkit servers (1.21+).
@@ -21,12 +21,13 @@ cooldowns, economy integration, WorldGuard region support, and a developer API.
 ## Features
 
 - **Folia support** – compatible with Folia; task scheduling automatically routes through Folia's region schedulers when detected
-- **Flexible boost definitions** – configure any potion effect with duration, amplifier, cooldowns, limits, and particle effects via `boosts.yml`
+- **Flexible boost definitions** – configure any potion effect with duration, amplifier, cooldown and cost via `boosts.yml`
 - **Interactive GUI** – fully-customisable chest-based boost menu driven by `gui.yml`; fully disableable
 - **Economy integration** – optional Vault economy support with per-boost pricing; gracefully skipped when Vault is absent
-- **WorldGuard support** – restrict boost activation to specific WorldGuard regions
-- **Per-player and global limits** – cap how many active boosts a player or the server can run simultaneously
-- **Overrides** – server-wide event-driven multipliers layered on top of individual boosts
+- **WorldGuard support** – change or disable boosts in specific WorldGuard regions
+- **Limits** – clamp the duration and amplifier of every boost
+- **Overrides** – different boost settings per world, world group or region
+- **Server events** – an administrator can start a timed server-wide multiplier
 - **PlaceholderAPI** – exposes boost state and duration as placeholders for scoreboards, holograms, and more
 - **Boost top leaderboard** – `/boosttop` tracks and displays the all-time top boost buyers
 - **MiniMessage formatting** – all messages use the Adventure MiniMessage format for rich, hex-colour text
@@ -45,7 +46,7 @@ and drop it into your server's `plugins/` directory.
 
 **3. Edit `boosts.yml`** to define your server's boost types, then **edit `settings.yml`** to enable economy or WorldGuard if needed.
 
-**4. Reload with `/ezboost reload`** (requires `ezboost.admin`).
+**4. Reload with `/ezboost reload`** (requires `ezboost.reload`).
 
 ---
 
@@ -58,7 +59,7 @@ and drop it into your server's `plugins/` directory.
 | [Configuration](config) | `settings.yml`, `limits.yml`, `worlds.yml`, `economy.yml` |
 | [Boosts](boosts) | `boosts.yml` schema – effects, duration, cooldowns, costs |
 | [GUI](gui) | `gui.yml` schema – slots, items, actions |
-| [Overrides](overrides) | Server-wide boost multiplier overrides |
+| [Overrides](overrides) | Per-world and per-region boost settings |
 | [Events](events) | Plugin events overview |
 | &nbsp;&nbsp;[BoostStartEvent](events/BoostStartEvent) | Fired when a boost activates |
 | &nbsp;&nbsp;[BoostEndEvent](events/BoostEndEvent) | Fired when a boost expires or is cancelled |
@@ -79,6 +80,6 @@ method tables, and code examples.
 <dependency>
   <groupId>com.github.ez-plugins</groupId>
   <artifactId>EzBoost</artifactId>
-  <version>2.3.0</version>
+  <version>v2.4.0</version>
 </dependency>
 ```

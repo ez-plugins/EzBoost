@@ -43,6 +43,8 @@
 | `/boost` | Open the boosts GUI or show usage. | `ezboost.use` |
 | `/boost <boostKey>` | Activate a boost directly. | `ezboost.use` + boost permission |
 | `/boosttop` | View the top boost buyers leaderboard. | `ezboost.top` |
+| `/boost daily` | Claim a daily boost token. | `ezboost.daily` |
+| `/ezboost event <start\|status\|stop>` | Run a server-wide multiplier. | `ezboost.admin` |
 | `/ezboost create` | Open the admin GUI to create boosts. | `ezboost.admin` |
 | `/ezboost reload` | Reload configuration and messages. | `ezboost.reload` |
 | `/ezboost give <player> <boostKey> [amount]` | Give boost token items. Players redeem by right-clicking. | `ezboost.give` |
@@ -59,7 +61,7 @@ For detailed command and permission documentation, see the [Commands](https://ez
 - `ezboost.reload` – Reload configuration.
 - `ezboost.give` – Give boost tokens.
 - `ezboost.cooldown.bypass` – Bypass boost cooldowns.
-- `ezboost.boost.<key>` – Per-boost permissions (example: `ezboost.boost.speed`).
+- `ezboost.boost.<key>` – Per-boost permissions (example: `ezboost.boost.speed`). Operators have them by default; grant them to your players.
 
 ---
 

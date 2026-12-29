@@ -44,13 +44,13 @@ public class BoostStartEvent extends Event implements Cancellable {
 ```java
 @EventHandler
 public void onBoostStart(BoostStartEvent event) {
-    if (event.getBoostDefinition().isSpecial()) {
-        event.setCancelled(true); // Prevent special boosts
+    if (event.getBoostKey().equals("flight")) {
+        event.setCancelled(true); // Block one boost
     }
 }
 ```
 
 ## Notes
 
-- Fired in all scenarios where a boost may start (activation, join, replacement, etc.).
+- Fired in all scenarios where a boost may start (activation, token extension and reapply on join).
 - Always provides the full `BoostDefinition` for advanced integrations.

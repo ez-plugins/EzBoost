@@ -10,7 +10,34 @@ Release tags use the `v` prefix (e.g. `v2.0.1`).
 
 ## [Unreleased]
 
-## [2.3.0]
+## [2.4.0] - 2026-12-29
+
+**Before upgrading:** with default settings, players can no longer switch from
+one boost to another while one is active. Set `replace-active-boost: true` in
+`settings.yml` to keep the old behaviour.
+
+### Added
+
+- `boost-extended` message in `messages.yml`.
+
+### Changed
+
+- Player data and leaderboard writes run on a background thread and save only the affected player.
+- Disable and toggle commands now run when a player with an active boost quits, and on server shutdown (not on Folia shutdown).
+
+### Fixed
+
+- `replace-active-boost: false` is now respected when `cooldown-per-boost-type` is `true` (the default). Set `replace-active-boost: true` to keep the previous behaviour.
+- Ending a boost no longer removes a beacon, potion or other effect of the same type with a different strength or longer duration.
+- A boost effect no longer outlasts its boost after a player reconnects to a server that stayed up.
+
+### Documentation
+
+- Per-boost permissions (`ezboost.boost.<key>`) are documented as granted to operators by default, which is how the plugin behaves.
+- Added the missing commands, permissions, leaderboard placeholders and messages.
+- Corrected the developer API and event examples.
+
+## [2.3.0] - 2026-12-21
 
 ### Added
 

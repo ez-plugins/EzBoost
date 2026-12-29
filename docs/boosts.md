@@ -73,7 +73,7 @@ speed:
 - **Display Name**: Supports MiniMessage formatting for colors and gradients.
 - **Icon**: Use any valid Minecraft material name.
 - **Effects**: List one or more potion effects with type and amplifier.
-- **Commands**: Run console commands on enable/disable/toggle (supports `{player}`, `{displayname}`, `{boost}` placeholders).
+- **Commands**: Run console commands on enable/disable/toggle (supports `{player}`, `{displayname}`, `{boost}` placeholders). Disable commands also run when a player with an active boost quits, and enable commands run again when they rejoin with `reapply-on-join`.
 - **Duration/Cooldown**: Set in seconds.
 - **Cost**: Requires Vault if nonzero.
 - **Permission**: Controls who can use each boost.

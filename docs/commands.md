@@ -58,7 +58,36 @@ This document details all commands provided by EzBoost, including syntax, argume
 
   Shows the all-time top boost buyers.
 
+### `/boost categories` and `/boost category <name>`
+
+Open the category selector, or one category directly. Requires `ezboost.use`.
+Categories are set in `gameplay.yml`.
+
+### `/boost daily`
+
+Claim the configured boost token once per interval. Requires `ezboost.daily`.
+
+### `/boost upgrade <source>`
+
+Exchange several tokens of one boost for a token of another, as set in
+`token-upgrades`. Requires `ezboost.upgrade` and permission for the target
+boost. See [gameplay boosts](gameplay.md).
+
 ## Admin Commands
+
+### `/ezboost event <start|status|stop>`
+
+Requires `ezboost.admin`.
+
+```text
+/ezboost event start mining_fortune 2 600
+/ezboost event status
+/ezboost event stop
+```
+
+The arguments are effect, multiplier (2 or higher) and seconds. One event can
+run at a time and it does not survive a restart. See
+[gameplay boosts](gameplay.md#server-events) for the supported effects.
 
 ### `/ezboost stats [player]`
 
@@ -128,5 +157,4 @@ For detailed permissions documentation, see [docs/permissions.md](permissions.md
 - Boost keys are case-insensitive.
 - Players must have both `ezboost.use` and the specific `ezboost.boost.<key>` permission to activate a boost.
 - The admin GUI (`/ezboost create`) provides an intuitive interface for creating boosts without editing config files directly.
-- Boost tokens are consumable items that players can right-click to activate boosts instantly.</content>
-<parameter name="filePath">/home/niels/gyvex/EzBoost/docs/commands.md
+- Boost tokens are consumable items that players can right-click to activate boosts instantly.

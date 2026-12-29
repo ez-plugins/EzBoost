@@ -75,6 +75,18 @@ All placeholders use the `ezboost` expansion identifier. Wrap the identifier in 
 
 ---
 
+### Leaderboard
+
+| Placeholder | Returns |
+|-------------|---------|
+| `%ezboost_top_player_<rank>%` | Name at that rank (1 is first), or empty |
+| `%ezboost_top_amount_<rank>%` | Boost count at that rank, or `0` |
+| `%ezboost_top_rank%` | The player's rank, or `-1` if unranked |
+| `%ezboost_top_purchases%` | The player's boost count |
+| `%ezboost_top_count%` | Number of players on the leaderboard |
+
+---
+
 ## Formatting behaviour
 
 Number formatting honours `economy.format.*` settings from `economy.yml`:

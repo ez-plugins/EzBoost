@@ -16,7 +16,7 @@ import java.util.logging.Logger;
  *
  * <p>Uses Jaloquent's {@link ModelRepository} with a {@link YamlDataStore} backend.
  * An in-memory cache is rebuilt every time a purchase is recorded so
- * {@link #getTopBuyers(int)} remains O(1) with no disk reads at call time.
+ * {@link #getTopBuyers(int)} needs no disk reads at call time.
  */
 public final class BoostLeaderboard {
 
@@ -78,15 +78,16 @@ public final class BoostLeaderboard {
 
     /**
      * Returns the total purchase count for the given player, or 0 if not found.
+     * Reads the cached snapshot, so it is safe to call from the main thread.
      */
     public int getPurchases(UUID uuid) {
-        try {
-            Optional<BoostPurchaseRecord> record = repo.find(uuid.toString());
-            return record.map(BoostPurchaseRecord::getTotalPurchases).orElse(0);
-        } catch (StorageException ex) {
-            logger.log(Level.WARNING, "Failed to look up purchase count for " + uuid, ex);
-            return 0;
+        String id = uuid.toString();
+        for (BoostPurchaseRecord record : cachedTop) {
+            if (record.getId().equals(id)) {
+                return record.getTotalPurchases();
+            }
         }
+        return 0;
     }
 
     private void rebuildCache() {
