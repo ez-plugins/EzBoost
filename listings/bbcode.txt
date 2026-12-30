@@ -1,10 +1,11 @@
 [CENTER][SIZE=6][B]EzBoost[/B][/SIZE]
-[SIZE=3]Configurable potion boosts with GUI activation, cooldowns, Vault costs, boost tokens, and region-based overrides (WorldGuard support)[/SIZE]
+[SIZE=3]XP boosters and potion perks with GUI activation, cooldowns, Vault costs, boost tokens, and region-based overrides (WorldGuard support)[/SIZE]
 [SIZE=2]Renewed take on [URL='https://dev.bukkit.org/projects/redbull']RedBull[/URL][/SIZE]
 [SIZE=2]Spigot / Paper / Bukkit / Folia 1.21+ • Optional Vault economy • Fully configurable boosts • GUI + command activation • Boost tokens • Region overrides[/SIZE][/CENTER]
 
 [SIZE=4][B]Why EzBoost?[/B][/SIZE]
 [LIST]
+[*][B]XP boosters[/B] – Timed XP multipliers (2x by default), configured like any other boost.
 [*][B]Clean, modern GUI[/B] – Let players browse available boosts, see cooldowns, costs, and status at a glance.
 [IMG]IMAGE_URL_BOOST_MENU[/IMG]
 [*][B]Admin GUI[/B] – Create and manage boosts through an intuitive admin interface.

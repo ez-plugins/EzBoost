@@ -2,8 +2,7 @@ remote_theme: just-the-docs/just-the-docs@v0.10.0
 
 title: EzBoost
 description: >-
-  Modern, production-ready Minecraft boost plugin for Spigot, Paper, and Bukkit.
-  Configurable potion boosts, cooldowns, GUI, economy integration, and WorldGuard support.
+  XP boosters and potion perks for Minecraft servers on Paper, Spigot and Folia.
 
 url: "https://ez-plugins.github.io"
 baseurl: "/EzBoost"
@@ -55,6 +54,7 @@ kramdown:
 plugins:
   - jekyll-remote-theme
   - jekyll-seo-tag
+  - jekyll-sitemap
 
 # ── Build exclusions ──────────────────────────────────────────────────────────
 exclude:

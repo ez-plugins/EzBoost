@@ -162,7 +162,7 @@ jobs:
           REPO="${{ github.repository }}"
           VERSION="${{ steps.meta.outputs.version }}"
           GH_URL="https://github.com/${REPO}/releases/tag/${{ steps.meta.outputs.ref }}"
-          MODRINTH_URL="https://modrinth.com/plugin/ezplugins-ezboost/version/${VERSION}"
+          MODRINTH_URL="https://modrinth.com/plugin/ezboost/version/${VERSION}"
 
           # Truncate changelog to fit Discord's 4096-char embed description limit.
           CHANGELOG=$(head -c 3800 release-notes.md || true)

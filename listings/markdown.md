@@ -1,5 +1,5 @@
 
-**EzBoost** is a feature-rich potion boost plugin for Spigot, Paper, Bukkit, and **Folia** (Minecraft 1.21+). It provides an inventory GUI for boost selection, per-boost cooldowns, Vault economy integration, WorldGuard region overrides, boost token items, PlaceholderAPI support, persistent storage (YAML, SQLite, MySQL, MariaDB, PostgreSQL), and a leaderboard for top boost buyers. Inspired by [RedBull](https://dev.bukkit.org/projects/redbull).
+**EzBoost** is an XP booster and potion perk plugin for Spigot, Paper, Bukkit, and **Folia** (Minecraft 1.21+). It provides an inventory GUI for boost selection, per-boost cooldowns, Vault economy integration, WorldGuard region overrides, boost token items, PlaceholderAPI support, persistent storage (YAML, SQLite, MySQL, MariaDB, PostgreSQL), and a leaderboard for top boost buyers. Inspired by [RedBull](https://dev.bukkit.org/projects/redbull).
 
 ![EzBoost boost menu showing an XP Boost tooltip](screenshots/listing/01-boost-menu.png)
 
@@ -13,6 +13,7 @@
 
 ## ✨ Key Features
 
+- **XP boosters**: Timed XP multipliers (2x by default), configured like any other boost.
 - **GUI-first activation**: Players can browse boosts with clear status, cooldown, and cost info.
 - **Admin GUI**: Create and manage boosts through an intuitive admin interface.
 - **Folia support**: Fully compatible with Folia servers – task scheduling routes through Folia's region schedulers automatically.
