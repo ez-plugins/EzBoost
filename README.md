@@ -9,11 +9,11 @@
 
 # EzBoost
 
-> Configurable potion boosts for Spigot / Paper / Bukkit / Folia 1.21+ – GUI activation, cooldowns, economy costs, boost tokens, and WorldGuard region overrides.
+> XP boosters and potion perks for Spigot / Paper / Bukkit / Folia 1.21+ – GUI activation, cooldowns, economy costs, boost tokens, and WorldGuard region overrides.
 
 ![EzBoost GUI](https://i.ibb.co/1GgSfvWs/image.png)
 
-EzBoost lets server owners offer time-limited potion boosts through a fully customisable chest GUI or
+EzBoost lets server owners offer time-limited XP boosters and potion boosts through a fully customisable chest GUI or
 direct commands. Every boost is independently configurable – potion effects, amplifier, duration, cooldown,
 permission, economy cost, and behaviour on death or reconnect. Boosts can be scoped to specific worlds or
 WorldGuard regions, and players can receive tradeable **boost tokens** as crate prizes or vote rewards.
@@ -23,6 +23,7 @@ WorldGuard regions, and players can receive tradeable **boost tokens** as crate 
 ## Features
 
 ### Player experience
+- **XP boosters** – timed XP multipliers (2x by default), configured like any other boost
 - **Chest GUI** – browse boosts with live cooldown timers, cost display, and active-boost indicator
 - **Direct activation** – `/boost <key>` for players who prefer commands over the GUI
 - **Boost tokens** – physical inventory items redeemed by right-click; tradeable and giftable

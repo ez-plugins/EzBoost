@@ -2,7 +2,7 @@
 layout: home
 title: EzBoost
 nav_order: 1
-description: "Modern Minecraft boost plugin for Spigot, Paper, and Bukkit"
+description: "XP booster plugin for Paper, Spigot and Folia, with potion perks, a GUI, cooldowns, Vault prices and boost tokens."
 permalink: /
 ---
 
@@ -12,14 +12,15 @@ permalink: /
 [![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.4.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
 [![Coverage](https://img.shields.io/codecov/c/github/ez-plugins/ezboost)](https://codecov.io/github/ez-plugins/ezboost)
 
-**EzBoost** is a modern, production-ready Minecraft plugin for Spigot, Paper, and Bukkit servers (1.21+).
-It gives server owners full control over configurable, time-limited potion boosts – complete with GUI,
+**EzBoost** is a modern, production-ready Minecraft plugin for Spigot, Paper, Bukkit, and Folia servers (1.21+).
+It gives server owners full control over configurable, time-limited XP boosters and potion boosts – complete with GUI,
 cooldowns, economy integration, WorldGuard region support, and a developer API.
 
 ---
 
 ## Features
 
+- **XP boosters** – timed XP multipliers (2x by default) alongside potion effects
 - **Folia support** – compatible with Folia; task scheduling automatically routes through Folia's region schedulers when detected
 - **Flexible boost definitions** – configure any potion effect with duration, amplifier, cooldown and cost via `boosts.yml`
 - **Interactive GUI** – fully-customisable chest-based boost menu driven by `gui.yml`; fully disableable
