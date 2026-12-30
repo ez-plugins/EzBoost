@@ -127,3 +127,7 @@ Full documentation is available at **[ez-plugins.github.io/EzBoost](https://ez-p
 [https://discord.gg/yWP95XfmBS](https://discord.gg/yWP95XfmBS)
 
 [![Try the other Minecraft plugins in the EzPlugins series](https://i.ibb.co/PzfjNjh0/ezplugins-try-other-plugins.png)](https://modrinth.com/collection/Q98Ov6dA)
+
+[![Get EzBoost release pings on Discord](https://raw.githubusercontent.com/ez-plugins/EzBoost/main/listings/images/discord-pings-button.png)](https://discord.gg/yWP95XfmBS)
+
+Only want EzBoost release news? Join the Discord and pick the EzBoost role under Channels & Roles. Releases ping that role instead of everyone.

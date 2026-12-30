@@ -111,3 +111,6 @@ For detailed command and permission documentation, see [URL='https://ez-plugins.
 [/LIST]
 
 For issues, feature requests, and the latest releases, always check GitHub first.
+
+[CENTER][URL='https://discord.gg/yWP95XfmBS'][IMG]https://raw.githubusercontent.com/ez-plugins/EzBoost/main/listings/images/discord-pings-button.png[/IMG][/URL][/CENTER]
+Only want EzBoost release news? Join the Discord and pick the EzBoost role under Channels & Roles. Releases ping that role instead of everyone.
