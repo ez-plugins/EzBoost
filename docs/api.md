@@ -55,7 +55,7 @@ You can use JitPack to include the latest version directly from GitHub:
 <dependency>
    <groupId>com.github.ez-plugins</groupId>
    <artifactId>EzBoost</artifactId>
-   <version>v2.4.0</version> <!-- use the latest release tag -->
+   <version>v2.4.1</version> <!-- use the latest release tag -->
 </dependency>
 ```
 

@@ -4,11 +4,13 @@ import com.github.ezframework.jaloquent.exception.StorageException;
 import com.github.ezframework.jaloquent.model.ModelRepository;
 import com.github.ezframework.jaloquent.model.Model;
 import com.skyblockexp.ezboost.boost.BoostState;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -32,11 +34,24 @@ public final class EzBoostRepository {
     private final ModelRepository<PlayerBoostStateRecord> stateRepo;
     private final ModelRepository<PlayerCooldownRecord>   cooldownRepo;
     private final Logger logger;
+    private final Consumer<Runnable> batch;
 
     public EzBoostRepository(
             ModelRepository<PlayerBoostStateRecord> stateRepo,
             ModelRepository<PlayerCooldownRecord>   cooldownRepo,
             Logger logger) {
+        this(stateRepo, cooldownRepo, logger, Runnable::run);
+    }
+
+    /**
+     * @param batch runs a group of writes, letting the backend commit them together
+     */
+    public EzBoostRepository(
+            ModelRepository<PlayerBoostStateRecord> stateRepo,
+            ModelRepository<PlayerCooldownRecord>   cooldownRepo,
+            Logger logger,
+            Consumer<Runnable> batch) {
+        this.batch        = batch;
         this.stateRepo    = stateRepo;
         this.cooldownRepo = cooldownRepo;
         this.logger       = logger;
@@ -78,6 +93,7 @@ public final class EzBoostRepository {
         }
 
         // 2. Load all cooldown records
+        List<String> expired = new ArrayList<>();
         try {
             List<PlayerCooldownRecord> all =
                     cooldownRepo.query(Model.queryBuilder().build());
@@ -92,13 +108,30 @@ public final class EzBoostRepository {
                 if (end > System.currentTimeMillis()) {
                     result.computeIfAbsent(uuid, u -> new BoostState())
                           .setCooldownEnd(boostKey, end);
+                } else {
+                    expired.add(id);
                 }
             }
         } catch (StorageException ex) {
             logger.log(Level.SEVERE, "Failed to load cooldowns from storage", ex);
         }
+        deleteExpired(expired);
 
         return result;
+    }
+
+    /** Cooldowns that ran out while the server was off are never saved again, so drop them here. */
+    private void deleteExpired(List<String> ids) {
+        if (ids.isEmpty()) return;
+        batch.accept(() -> {
+            for (String id : ids) {
+                try {
+                    cooldownRepo.delete(id);
+                } catch (StorageException ex) {
+                    logger.log(Level.WARNING, "Failed to delete expired cooldown " + id, ex);
+                }
+            }
+        });
     }
 
     // ── Save ─────────────────────────────────────────────────────────────────
@@ -110,11 +143,7 @@ public final class EzBoostRepository {
      * @param states current in-memory player state map.
      */
     public void save(Map<UUID, BoostState> states) {
-        for (Map.Entry<UUID, BoostState> entry : states.entrySet()) {
-            UUID      uuid  = entry.getKey();
-            BoostState state = entry.getValue();
-            saveState(uuid, state);
-        }
+        batch.accept(() -> states.forEach(this::saveState));
     }
 
     // ── Per-player helpers ───────────────────────────────────────────────────
@@ -124,8 +153,10 @@ public final class EzBoostRepository {
      * This is safe to call any time the state changes.
      */
     public void saveState(UUID uuid, BoostState state) {
-        saveBoostStateRecord(uuid, state);
-        saveCooldownRecords(uuid, state);
+        batch.accept(() -> {
+            saveBoostStateRecord(uuid, state);
+            saveCooldownRecords(uuid, state);
+        });
     }
 
     private void saveBoostStateRecord(UUID uuid, BoostState state) {

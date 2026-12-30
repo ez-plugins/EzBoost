@@ -68,6 +68,7 @@ public final class BoostManager {
     private CurrencyFormatter currencyFormatter;
     /** Runs storage writes. The plugin supplies a single background thread; the default runs inline. */
     private Executor storageExecutor = Runnable::run;
+    private String storageDescription = "data.yml (file)";
     /** Potion effects this manager applied, used to tell them apart from beacon and potion effects. */
     private final Map<UUID, Map<PotionEffectType, AppliedEffect>> appliedEffects = new ConcurrentHashMap<>();
     /** Players whose disable commands already ran because they quit. */
@@ -159,6 +160,20 @@ public final class BoostManager {
 
     public int totalBoostCount() {
         return config == null ? 0 : config.boosts().size();
+    }
+
+    /** Number of players listed by {@code /boost top}. */
+    public int topSize() {
+        return config == null || config.topSize() < 1 ? 10 : config.topSize();
+    }
+
+    /** Sets the storage backend name shown by the about commands. */
+    public void setStorageDescription(String storageDescription) {
+        this.storageDescription = Objects.requireNonNull(storageDescription, "storageDescription");
+    }
+
+    public String storageDescription() {
+        return storageDescription;
     }
 
     public boolean replaceActiveBoostEnabled() {
@@ -605,8 +620,39 @@ public final class BoostManager {
         cancelActionbarTask(player.getUniqueId());
     }
 
+    /**
+     * Minecraft clears potion effects and abilities on death, so an active boost that
+     * survives death has to be applied again.
+     */
+    public void handleRespawn(Player player) {
+        // The player is only placed back in the world after the respawn event returns.
+        FoliaScheduler.runEntityTaskLater(plugin, player, () -> restoreBoost(player), 1L);
+    }
+
+    private void awaitRespawn(Player player) {
+        FoliaScheduler.TaskHandle[] task = new FoliaScheduler.TaskHandle[1];
+        task[0] = FoliaScheduler.runEntityTaskTimer(plugin, player, () -> {
+            if (player.isOnline() && player.isDead()) return;
+            task[0].cancel();
+            restoreBoost(player);
+        }, 10L, 10L);
+    }
+
+    private void restoreBoost(Player player) {
+        BoostState state = states.get(player.getUniqueId());
+        if (!player.isOnline() || state == null || state.activeBoostKey() == null) return;
+        long remaining = state.endTimestamp() - System.currentTimeMillis();
+        if (remaining <= 0L) return;
+        String region = WorldGuardHelper.getHighestPriorityRegion(player);
+        BoostDefinition definition = config.getEffectiveBoost(state.activeBoostKey(), player.getWorld().getName(), region);
+        if (definition == null) return;
+        applyBoost(player, definition, (int) Math.max(1, (remaining + 999) / 1000L));
+    }
+
     public void handleDeath(Player player) {
         if (config.settings().keepBoostOnDeath()) {
+            // Folia does not fire PlayerRespawnEvent, so watch for the player coming back.
+            if (FoliaScheduler.FOLIA) awaitRespawn(player);
             return;
         }
         BoostState state = states.get(player.getUniqueId());

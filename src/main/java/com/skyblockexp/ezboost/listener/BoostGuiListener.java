@@ -6,6 +6,7 @@ import com.skyblockexp.ezboost.gui.AdminBoostCreationGui;
 import com.skyblockexp.ezboost.gui.AdminBoostCreationHolder;
 import com.skyblockexp.ezboost.gui.BoostGui;
 import com.skyblockexp.ezboost.gui.BoostGuiHolder;
+import com.skyblockexp.ezboost.gui.admin.AdminGuiPreview;
 import com.skyblockexp.ezboost.gui.admin.EffectSelectionGui;
 import com.skyblockexp.ezboost.gui.admin.MaterialSelectionGui;
 import com.skyblockexp.ezboost.gui.admin.NumberInputGui;
@@ -16,7 +17,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -57,9 +60,30 @@ public final class BoostGuiListener implements Listener {
             handleNumberInputClick(event);
         } else if (inventory.getHolder() instanceof PermissionInputGui.PermissionInputHolder) {
             handlePermissionInputClick(event);
-        } else if (event.getView().getTitle().contains("Preview")) {
+        } else if (inventory.getHolder() instanceof AdminGuiPreview.PreviewHolder) {
             handlePreviewClick(event);
         }
+    }
+
+    /** Items dragged into an EzBoost menu would be lost when it closes. */
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event) {
+        Inventory inventory = event.getView().getTopInventory();
+        if (isEzBoostMenu(inventory.getHolder())
+                && event.getRawSlots().stream().anyMatch(slot -> slot < inventory.getSize())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static boolean isEzBoostMenu(InventoryHolder holder) {
+        return holder instanceof com.skyblockexp.ezboost.gui.CategoryHolder
+                || holder instanceof BoostGuiHolder
+                || holder instanceof AdminBoostCreationHolder
+                || holder instanceof EffectSelectionGui.EffectSelectionHolder
+                || holder instanceof MaterialSelectionGui.MaterialSelectionHolder
+                || holder instanceof NumberInputGui.NumberInputHolder
+                || holder instanceof PermissionInputGui.PermissionInputHolder
+                || holder instanceof AdminGuiPreview.PreviewHolder;
     }
 
     private void handleBoostGuiClick(InventoryClickEvent event, Inventory inventory) {

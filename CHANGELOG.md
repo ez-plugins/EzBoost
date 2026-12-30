@@ -10,6 +10,19 @@ Release tags use the `v` prefix (e.g. `v2.0.1`).
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-30
+
+### Fixed
+
+- A boost kept through death (`keep-boost-on-death: true`) now has its effects applied again on respawn.
+- YAML storage writes to a temporary file first, so a crash mid-save no longer leaves a truncated `data.yml`. An unreadable file is copied aside before it is replaced.
+- YAML storage writes each player's data, and the final save on shutdown, in a single write.
+- Dragging items is now blocked in EzBoost menus, as clicking already was.
+- Clicks are no longer blocked in other plugins' inventories with "Preview" in the title.
+- `top.size` in `settings.yml` now sets the number of players shown by `/boost top`.
+- `/boost about` and `/ezboost about` show the storage backend in use.
+- Cooldowns that expired while the server was off are removed from storage.
+
 ## [2.4.0] - 2026-12-29
 
 **Before upgrading:** with default settings, players can no longer switch from

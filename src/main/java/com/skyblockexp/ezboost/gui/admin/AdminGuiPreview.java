@@ -10,6 +10,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -22,6 +23,14 @@ import java.util.List;
  * Handles the preview functionality for the admin GUI.
  */
 public class AdminGuiPreview {
+    /** Marks the preview inventory as belonging to EzBoost. */
+    public static final class PreviewHolder implements InventoryHolder {
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+    }
+
     /**
      * Shows a preview of how the boost will appear to players.
      */
@@ -41,7 +50,7 @@ public class AdminGuiPreview {
         );
 
         // Open a preview inventory showing how the boost would appear
-        Inventory previewInventory = Bukkit.createInventory(null, 27, "§b§lBoost Preview");
+        Inventory previewInventory = Bukkit.createInventory(new PreviewHolder(), 27, "§b§lBoost Preview");
 
         // Create the boost item as it would appear in the player GUI
         ItemStack boostItem = new ItemStack(previewBoost.icon());

@@ -7,6 +7,10 @@ import com.github.ezframework.javaquerybuilder.query.condition.ConditionEntry;
 import com.github.ezframework.javaquerybuilder.query.condition.Connector;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -16,6 +20,7 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
@@ -35,6 +40,8 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
     private final File file;
     private final Logger logger;
     private YamlConfiguration yaml;
+    private int batchDepth;
+    private boolean dirty;
 
     public YamlDataStore(File file, Logger logger) {
         this.file = file;
@@ -43,10 +50,37 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
     }
 
     public synchronized void reload() {
-        if (file.exists()) {
-            yaml = YamlConfiguration.loadConfiguration(file);
-        } else {
+        yaml = new YamlConfiguration();
+        if (!file.exists()) return;
+        try {
+            yaml.load(file);
+        } catch (IOException | InvalidConfigurationException ex) {
             yaml = new YamlConfiguration();
+            keepUnreadableCopy(ex);
+        }
+    }
+
+    /** Runs several changes and writes the file once, after the last of them. */
+    public synchronized void batch(Runnable changes) {
+        batchDepth++;
+        try {
+            changes.run();
+        } finally {
+            batchDepth--;
+            if (batchDepth == 0 && dirty) persist();
+        }
+    }
+
+    /** The next save replaces the file, so set the unreadable one aside first. */
+    private void keepUnreadableCopy(Exception cause) {
+        File copy = new File(file.getPath() + ".corrupt-" + System.currentTimeMillis());
+        try {
+            Files.copy(file.toPath(), copy.toPath());
+            logger.log(Level.SEVERE, "Could not read " + file.getName() + ". A copy was kept as "
+                    + copy.getName() + ".", cause);
+        } catch (IOException ex) {
+            ex.addSuppressed(cause);
+            throw new IllegalStateException("Could not read or back up " + file.getName(), ex);
         }
     }
 
@@ -164,10 +198,25 @@ public final class YamlDataStore implements DataStore, QueryableStorage {
         return (Comparable<Object>) (Object) value.toString();
     }
 
+    /** Writes to a temporary file and swaps it in, so a crash cannot leave half a file. */
     private void persist() {
+        dirty = true;
+        if (batchDepth > 0) return;
         try {
-            file.getParentFile().mkdirs();
-            yaml.save(file);
+            Path parent = file.getAbsoluteFile().getParentFile().toPath();
+            Files.createDirectories(parent);
+            Path temp = Files.createTempFile(parent, file.getName(), ".tmp");
+            try {
+                yaml.save(temp.toFile());
+                try {
+                    Files.move(temp, file.toPath(), StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ex) {
+                    Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                dirty = false;
+            } finally {
+                Files.deleteIfExists(temp);
+            }
         } catch (IOException ex) {
             logger.log(Level.SEVERE, "Failed to save " + file.getName(), ex);
         }
