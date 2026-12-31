@@ -202,7 +202,7 @@ public final class EzBoostCommand implements CommandExecutor, TabCompleter {
             String pluginVersion = plugin != null ? plugin.getDescription().getVersion() : "unknown";
             String serverVersion = org.bukkit.Bukkit.getBukkitVersion();
             String serverType = org.bukkit.Bukkit.getVersion();
-            String database = "data.yml (file)";
+            String database = boostManager.storageDescription();
             String about = messages.plain("about",
                     Placeholder.parsed("server-version", serverVersion),
                     Placeholder.parsed("server-type", serverType),

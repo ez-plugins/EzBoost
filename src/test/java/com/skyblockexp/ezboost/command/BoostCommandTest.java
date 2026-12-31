@@ -43,6 +43,8 @@ public class BoostCommandTest {
         server = MockBukkit.mock();
         mockPlugin = MockBukkit.createMockPlugin();
         boostManager = mock(BoostManager.class);
+        when(boostManager.topSize()).thenReturn(10);
+        when(boostManager.storageDescription()).thenReturn("data.yml (file)");
         boostGui = mock(BoostGui.class);
         messages = mock(Messages.class);
         command = mock(Command.class);

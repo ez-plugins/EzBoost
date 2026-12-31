@@ -43,6 +43,7 @@ public class EzBoostCommandTest {
         server = MockBukkit.mock();
         mockPlugin = MockBukkit.createMockPlugin();
         boostManager = mock(BoostManager.class);
+        when(boostManager.storageDescription()).thenReturn("data.yml (file)");
         messages = mock(Messages.class);
         tokenFactory = mock(BoostTokenFactory.class);
         adminGui = mock(AdminBoostCreationGui.class);

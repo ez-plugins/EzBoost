@@ -54,7 +54,7 @@ public final class BoostCommand implements CommandExecutor, TabCompleter {
             String pluginVersion = plugin != null ? plugin.getDescription().getVersion() : "unknown";
             String serverVersion = org.bukkit.Bukkit.getBukkitVersion();
             String serverType = org.bukkit.Bukkit.getVersion();
-            String database = "data.yml (file)";
+            String database = boostManager.storageDescription();
             String about = messages.plain("about",
                     Placeholder.parsed("server-version", serverVersion),
                     Placeholder.parsed("server-type", serverType),
@@ -188,7 +188,7 @@ public final class BoostCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(messages.message("top-unavailable"));
                 return true;
             }
-            List<BoostPurchaseRecord> top = lb.getTopBuyers(10);
+            List<BoostPurchaseRecord> top = lb.getTopBuyers(Math.max(1, boostManager.topSize()));
             if (top.isEmpty()) {
                 player.sendMessage(messages.message("top-no-data"));
                 return true;

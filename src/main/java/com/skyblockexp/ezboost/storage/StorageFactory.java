@@ -101,7 +101,7 @@ public final class StorageFactory {
                 new ModelRepository<>(leaderboardStore, PREFIX_LEADERBOARD, BoostPurchaseRecord.FACTORY);
 
         return new StorageBundle(
-                new EzBoostRepository(stateRepo, cooldownRepo, logger),
+                new EzBoostRepository(stateRepo, cooldownRepo, logger, gameStore::batch),
                 leaderboardRepo);
     }
 

@@ -9,7 +9,7 @@ permalink: /
 # EzBoost
 
 [![CI](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml/badge.svg)](https://github.com/ez-plugins/ezboost/actions/workflows/smoke-test.yml)
-[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.4.0-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
+[![GitHub Packages](https://img.shields.io/badge/GitHub_Packages-2.4.1-blue?logo=github)](https://github.com/ez-plugins/ezboost/packages)
 [![Coverage](https://img.shields.io/codecov/c/github/ez-plugins/ezboost)](https://codecov.io/github/ez-plugins/ezboost)
 
 **EzBoost** is a modern, production-ready Minecraft plugin for Spigot, Paper, Bukkit, and Folia servers (1.21+).
@@ -81,6 +81,6 @@ method tables, and code examples.
 <dependency>
   <groupId>com.github.ez-plugins</groupId>
   <artifactId>EzBoost</artifactId>
-  <version>v2.4.0</version>
+  <version>v2.4.1</version>
 </dependency>
 ```

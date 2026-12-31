@@ -34,6 +34,7 @@ public final class EzBoostConfig {
     private final JavaPlugin plugin;
     private final Logger logger;
     private Settings settings;
+    private int topSize = 10;
     private Limits limits;
     private WorldSettings worldSettings;
     private EconomySettings economySettings;
@@ -71,6 +72,7 @@ public final class EzBoostConfig {
             config.getBoolean("settings.cooldown-per-boost-type", true),
             config.getBoolean("settings.cooldown-per-effect", false)
         );
+        topSize = config.getInt("top.size", 10);
         limits = new Limits(
                 config.getInt("limits.duration-min", 5),
                 config.getInt("limits.duration-max", 3600),
@@ -286,6 +288,10 @@ public final class EzBoostConfig {
                 reviveEnabled,
                 reviveHearts
         );
+    }
+
+    public int topSize() {
+        return topSize;
     }
 
     public Settings settings() {

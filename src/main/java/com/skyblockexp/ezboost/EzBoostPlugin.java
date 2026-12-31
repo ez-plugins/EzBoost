@@ -30,6 +30,7 @@ import com.skyblockexp.ezboost.storage.StorageSettings;
 import com.skyblockexp.ezboost.update.SpigotUpdateChecker;
 import com.github.ezframework.jaloquent.model.ModelRepository;
 import java.io.File;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -79,6 +80,7 @@ public class EzBoostPlugin extends JavaPlugin {
         // Create boost manager first (without config initially)
         boostManager = new BoostManager(this, null, messages, economyService, boostRepository);
         // Initialize API so custom effects can be registered
+        boostManager.setStorageDescription(describeStorage(storageSettings));
         EzBoostAPI.init(boostManager);
 
         // Register built-in custom effects before config loads so YAML can resolve them
@@ -243,6 +245,17 @@ public class EzBoostPlugin extends JavaPlugin {
         if (!file.exists()) {
             saveResource(name, false);
         }
+    }
+
+    private static String describeStorage(StorageSettings settings) {
+        return switch (settings.backend().toLowerCase(Locale.ROOT)) {
+            case "sqlite" -> "SQLite (" + settings.dbFile() + ")";
+            case "h2" -> "H2 (" + settings.dbFile() + ")";
+            case "mysql" -> "MySQL";
+            case "mariadb" -> "MariaDB";
+            case "postgresql" -> "PostgreSQL";
+            default -> "data.yml (file)";
+        };
     }
 
     private StorageSettings loadStorageSettings() {
